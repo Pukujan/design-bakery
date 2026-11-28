@@ -25,7 +25,9 @@ const CLOSERS = ['</think>', '<｜end▁of▁thinking｜>'];
  */
 const NARRATION = ['the visitor', 'step_list', 'read_paper', 'read_blog', 'search_site', 'cite_section', 'outline_passages', 'summarize_page',
   'tour_next', 'show_projects', 'share_link', 'send_message', 'navigate(', 'tool call', 'this turn', 'before i can point', 'i need to read',
-  "i haven't actually read", 'i have not actually read', 'in this conversation'];
+  "i haven't actually read", 'i have not actually read', 'in this conversation',
+  // A summary announced before it is fetched ("I'll summarize the maybe page for you now.", 2026-11-27): the summary is the words.
+  "i'll summarise", "i'll summarize", 'let me summarise', 'let me summarize', "here's a summary", 'here is a summary'];
 const narrates = (text: string) => {
   const lower = text.toLowerCase().replaceAll('\u2019', "'");
   return NARRATION.some((phrase) => lower.includes(phrase));

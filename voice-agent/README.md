@@ -16,6 +16,10 @@ None of them asks the reply model to stay quiet.
 | **Voice match** (3D-Speaker ERes2Net via sherpa-onnx, Apache 2.0) | `voiceprint.py`, in the worker | Learns the caller's voice from their first clear turn (≥1.5 s, recogniser confidence ≥0.85) and their next few, and drops turns in a clearly different voice: a roommate, a TV, the copilot's own voice heard back. A dropped line said again soon after is kept. Turns under 1 s are never judged. Also drops a short line (≤3 words) the recogniser was unsure of (<0.7). |
 | **Addressee check** | `backend/src/copilot/addressee.ts` | The caller turning to someone else ("Hey Campos, can you grab me a coffee?"). Only a line that calls someone by a name not mine is asked about, with a small yes/no model call (3 s cap). On any doubt the line is answered. |
 
+A line said again while the copilot is still working out the answer to its first saying ("Sure." and, three seconds later,
+"Sure." again) is one turn: LiveKit makes the second wait for the first, and the worker drops it when it repeats the first or
+both are a plain yes (`queued_repeat` in `agent.py`, `tests/test_queued_repeat.py`). Something new said while waiting is still answered.
+
 A dropped line is not lost. The page shows it greyed with the reason and an **Answer this** button. A tap answers it and tells
 the worker (`agent.claim`) that it was the caller's voice, which widens the voice print. To LiveKit a dropped line is an empty
 transcript, so a reply it talked over carries on (a false interruption). The orb's mute button ("Go silent") still works too.

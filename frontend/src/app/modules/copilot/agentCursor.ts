@@ -106,6 +106,9 @@ const PRESS_MS = 280;
 let captionTimer: ReturnType<typeof setTimeout> | undefined;
 const jitter = (min: number, max: number) => min + Math.random() * (max - min);
 
+/** Where the scrolling moon waits: in the right margin, a little above the middle, clear of the page's text. */
+const scrollRest = () => ({ x: Math.max(60, window.innerWidth - 64), y: Math.round(window.innerHeight * 0.42) });
+
 export const agentCursor = {
   /** Resolves once the element has stopped moving on screen. */
   settle,
@@ -196,9 +199,12 @@ export const agentCursor = {
   startScroll(direction: 'up' | 'down', ms: number) {
     clearTimeout(hideTimer);
     clearTimeout(scrollTimer);
-    appear({ x: window.innerWidth * 0.62, y: window.innerHeight * 0.5 });
-    if (!state.visible) set({ x: window.innerWidth * 0.62, y: window.innerHeight * 0.5 });
-    set({ visible: true, scroll: direction });
+    // It rests in the right-hand margin, not mid-page: at 62% across it sat on the Highlights list and then on the "Voice
+    // Agents" chip for a whole summary (2026-11-27).
+    if (ms > 0) agentCursor.unperch();
+    const rest = scrollRest();
+    appear(rest);
+    set({ visible: true, scroll: direction, ...(ms > 0 ? rest : {}) });
     scrollTimer = setTimeout(() => set({ scroll: null }), ms);
   },
   /** Let the cursor fade away after the move it is part of has had time to play. */

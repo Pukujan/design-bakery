@@ -8,7 +8,19 @@
  */
 
 /** `pauses`: where the clip goes quiet between beats, in seconds (measured from the files), so a filler stops on a pause and never mid-word. */
-type Line = { src: string; text: string; pauses?: number[] };
+/** `beats`: the text between the pauses, one more than `pauses`, so the bubble shows only what has been heard (beatsHeard). */
+type Line = { src: string; text: string; pauses?: number[]; beats?: string[] };
+
+/**
+ * The words of a clip heard by `seconds` into it: a beat shows once the clip reaches it. The bubble used to show the whole line
+ * while the clip stopped at its first pause ("Hmmmmm... Right. Let me think about that..." under a voice that said "Hmm. Right.",
+ * 2026-11-27).
+ */
+export function beatsHeard(line: { text: string; pauses?: number[]; beats?: string[] }, seconds: number): string {
+  if (!line.beats || !line.pauses || line.beats.length !== line.pauses.length + 1) return line.text;
+  const reached = 1 + line.pauses.filter((pause) => seconds >= pause - 0.05).length;
+  return line.beats.slice(0, reached).join(' ');
+}
 
 const CONNECTING: Line[] = [
   { src: '/voice/connecting-1.m4a', text: "Hold on, I'm getting set up. I'll be right with you." },
@@ -39,17 +51,20 @@ const MUTED: Line = { src: '/voice/nudge-muted.m4a', text: "I can't hear you rig
  * of separate phrases.
  */
 const OPENERS: Line[] = [
-  { src: '/voice/think-open-1.m4a', text: 'Hmmmmmm... I... see... Lemme think here, for a sec.', pauses: [1.55, 3.16, 4.57] },
-  { src: '/voice/think-open-2.m4a', text: 'Mmmm. Okay... Lemme see here...', pauses: [1.45, 3.03] },
-  { src: '/voice/think-open-3.m4a', text: 'Hmmmmm... Right. Let me think about that...', pauses: [1.65, 3.47] },
-  { src: '/voice/think-open-4.m4a', text: 'Ahhh. Okay... Let me have a look...', pauses: [1.4, 3.26] },
+  { src: '/voice/think-open-1.m4a', text: 'Hmmmmmm... I... see... Lemme think here, for a sec.', pauses: [1.55, 3.16, 4.57], beats: ['Hmmm...', 'I... see...', 'Lemme think here,', 'for a sec.'] },
+  { src: '/voice/think-open-2.m4a', text: 'Mmmm. Okay... Lemme see here...', pauses: [1.45, 3.03], beats: ['Mmmm.', 'Okay...', 'Lemme see here...'] },
+  { src: '/voice/think-open-3.m4a', text: 'Hmmmmm... Right. Let me think about that...', pauses: [1.65, 3.47], beats: ['Hmmm...', 'Right.', 'Let me think about that...'] },
+  { src: '/voice/think-open-4.m4a', text: 'Ahhh. Okay... Let me have a look...', pauses: [1.4, 3.26], beats: ['Ahhh.', 'Okay...', 'Let me have a look...'] },
 ];
 const MIDDLES: Line[] = [
-  { src: '/voice/think-mid-1.m4a', text: 'Hmmm... Let me find the right part...', pauses: [1.54] },
-  { src: '/voice/think-mid-2.m4a', text: 'Mmmmm. Give me just a sec...', pauses: [1.44] },
-  { src: '/voice/think-mid-3.m4a', text: 'Okay... One moment... Pulling that up...', pauses: [1.26, 3.52] },
+  { src: '/voice/think-mid-1.m4a', text: 'Hmmm... Let me find the right part...', pauses: [1.54], beats: ['Hmmm...', 'Let me find the right part...'] },
+  { src: '/voice/think-mid-2.m4a', text: 'Mmmmm. Give me just a sec...', pauses: [1.44], beats: ['Mmmm.', 'Give me just a sec...'] },
+  { src: '/voice/think-mid-3.m4a', text: 'Okay... One moment... Pulling that up...', pauses: [1.26, 3.52], beats: ['Okay...', 'One moment...', 'Pulling that up...'] },
 ];
-const LONG_WAIT: Line = { src: '/voice/think-long.m4a', text: "Sorry... This is taking a little while. I'm really getting into it...", pauses: [1.33, 3.88] };
+/** For a plain "yes" or "sure": the answer is an action, so the wait sounds like getting on with it, not like pondering. */
+const BRISK_OPENERS = [OPENERS[1], OPENERS[3]];
+const BRISK_MIDDLES = [MIDDLES[1], MIDDLES[2]];
+const LONG_WAIT: Line = { src: '/voice/think-long.m4a', text: "Sorry... This is taking a little while. I'm really getting into it...", pauses: [1.33, 3.88], beats: ['Sorry...', 'This is taking a little while.', "I'm really getting into it..."] };
 /** Played when the answer arrives after fillers, so they flow into it. */
 const CLOSERS: Line[] = [
   { src: '/voice/think-close-1.m4a', text: 'Ahhh... here it is.' },
@@ -348,7 +363,7 @@ const pickOne = <T,>(items: readonly T[], not?: T): T => {
  * far off), and adds a closer ("Ahh, here it is") only after a filler that was heard in full, so a long wait still
  * flows into the answer.
  */
-export function startThinking(onLine: (text: string) => void): Thinking {
+export function startThinking(onLine: (text: string) => void, options: { brisk?: boolean } = {}): Thinking {
   let live = true;
   /** Fillers heard to the end. A closer only follows those; one cut short goes straight to the answer. */
   let heard = 0;
@@ -364,6 +379,7 @@ export function startThinking(onLine: (text: string) => void): Thinking {
     const done = new Promise<void>((resolve) => {
       end = () => {
         audio.onended = null;
+        audio.ontimeupdate = null;
         if (current?.audio === audio) current = null;
         onLine('');
         resolve();
@@ -374,15 +390,20 @@ export function startThinking(onLine: (text: string) => void): Thinking {
       };
     });
     current = { audio, done, end, line };
-    onLine(line.text);
+    let shown = beatsHeard(line, 0);
+    onLine(shown);
+    audio.ontimeupdate = () => {
+      const now = beatsHeard(line, audio.currentTime);
+      if (now !== shown && current?.audio === audio) onLine((shown = now));
+    };
     audio.play().then(() => noteSpoken(line.text, audio), end);
     return done;
   };
 
   // One opener and one follow-on, then quiet until the "taking a while" line: a steady thinker, not a stream of phrases.
-  const opener = pickOne(OPENERS, lastOpener);
+  const opener = options.brisk ? pickOne(BRISK_OPENERS, lastOpener) : pickOne(OPENERS, lastOpener);
   lastOpener = opener;
-  const sequence = [opener, pickOne(MIDDLES)];
+  const sequence = [opener, pickOne(options.brisk ? BRISK_MIDDLES : MIDDLES)];
 
   const next = (index: number) => {
     if (!live) return;
@@ -416,6 +437,7 @@ export function startThinking(onLine: (text: string) => void): Thinking {
         }
         if (current === playing) {
           current = null;
+          playing.audio.ontimeupdate = null;
           onLine('');
           fadeOut(playing.audio);
           await new Promise((resolve) => setTimeout(resolve, FADE_MS));
@@ -431,6 +453,7 @@ export function startThinking(onLine: (text: string) => void): Thinking {
       onLine('');
       if (playing) {
         playing.audio.onended = null;
+        playing.audio.ontimeupdate = null;
         fadeOut(playing.audio);
       }
     },

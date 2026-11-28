@@ -167,6 +167,33 @@
   transform-origin: bottom right;
 }
 
+/* Near the top of the screen the bubble opens below the moon, under its label, so its first line stays on the screen. */
+.moon[data-vside='below'] .moon-bubble-anchor {
+  bottom: auto;
+  top: 76px;
+}
+
+.moon[data-vside='below'] .moon-bubble {
+  border-radius: 4px 16px 16px 16px;
+  transform-origin: top left;
+}
+
+.moon[data-side='left'][data-vside='below'] .moon-bubble {
+  border-radius: 16px 4px 16px 16px;
+  transform-origin: top right;
+}
+
+/* Thinking: a small bubble of three dots, not a wide empty bar. */
+.moon-bubble-dots {
+  display: inline-block;
+  padding: 7px 11px;
+}
+
+/* While a call's pill is up, the end of each page can scroll clear of it. */
+html[data-call-pill] main {
+  padding-bottom: 96px;
+}
+
 .moon-dots {
   display: inline-flex;
   gap: 4px;

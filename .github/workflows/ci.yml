@@ -90,6 +90,9 @@ jobs:
       - name: Check the copilot's cut-off replies and thinking switch
         run: pnpm test:copilot-truncation
 
+      - name: Check what the screen follows on a call (bubble sentence, named card, filler beats)
+        run: pnpm test:copilot-follow
+
       - name: Check content icon coverage
         run: pnpm test:icon-coverage
 
