@@ -122,5 +122,15 @@ const answer = 'That is the lay of the land. Want me to dig into a project, a pa
   feed(filter, 'One to start with is the AI judges paper.');
   assert.equal(filter.flush(), 'Let me open the research page for you.\n\nOne to start with is the AI judges paper.');
 }
+// 8. A summary announced before summarize_page runs is dropped: the summary itself is what is said (the 2026-11-27 call).
+{
+  const seen = harness();
+  const filter = createTextFilter(seen.send, 10);
+  feed(filter, 'Ah. I’ll summarize the maybe page for you now.');
+  filter.toolCall();
+  filter.toolResult();
+  feed(filter, 'Maybe reads hard paperwork out loud with you.');
+  assert.equal(filter.flush(), 'Maybe reads hard paperwork out loud with you.');
+}
 
-console.log('copilot stream filter: 7 cases (leaked reasoning, late close, hold, open block, paragraph break, narration dropped, plain preamble kept)');
+console.log('copilot stream filter: 8 cases (leaked reasoning, late close, hold, open block, paragraph break, narration dropped, plain preamble kept, summary preamble dropped)');

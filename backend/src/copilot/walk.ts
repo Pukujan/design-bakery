@@ -48,12 +48,21 @@ export function tourStops(s: Site): Stop[] {
   return stops;
 }
 
-/** The first stop of the tour that the conversation has not named yet; `said` is what was said so far. */
-export async function nextTourStop(said: string): Promise<{ stop: Stop; after?: Stop } | null> {
-  const heard = said.toLowerCase();
+/**
+ * The first stop of the tour the visitor has not been taken to yet. `seen` is the pages they have been on in this conversation
+ * (the page sends them), so a project only named from the work list is still a stop: on 2026-11-27 the copilot named Maybe
+ * from the list, and a tour keyed on names would then have skipped the one project it had just recommended. Without `seen`
+ * (an older page), a stop already named in `said` counts as visited, as before.
+ */
+export async function nextTourStop(said: string, seen?: string[], here?: string): Promise<{ stop: Stop; after?: Stop } | null> {
   const stops = tourStops(await site());
-  const at = stops.findIndex((stop) => !heard.includes(stop.title.toLowerCase()));
-  return at < 0 ? null : { stop: stops[at], after: stops[at + 1] };
+  const visited = seen ? new Set([...seen, here ?? ''].map((path) => path.split('#')[0])) : null;
+  const heard = said.toLowerCase();
+  const done = (stop: Stop) => (visited ? visited.has(stop.path) : heard.includes(stop.title.toLowerCase()));
+  const at = stops.findIndex((stop) => !done(stop));
+  if (at < 0) return null;
+  const after = stops.slice(at + 1).find((stop) => !done(stop));
+  return { stop: stops[at], after };
 }
 
 /** The list the visitor is in, as stops in page order, and where they are in it (-1 on the list page itself). */
@@ -84,4 +93,24 @@ export async function neighbour(path: string, dir: 1 | -1): Promise<{ stop: Stop
     return { end: dir > 0 ? `That was the last ${list.noun}. Offer to go to ${list.other}.` : `This is the first ${list.noun}. Offer to take them through the others with next.` };
   }
   return { stop: list.items[to], after: dir > 0 ? list.items[to + 1] : undefined };
+}
+
+/**
+ * The projects AI Pujan has already named on this call, in the order first named. On 2026-11-27 Maybe was pitched five times in
+ * one call ("a voice helper that goes through a form with you line by line"), once per turn: the model is told which ones it has
+ * covered so the next turn says something new or moves on. A title counts as a whole word with its own capitals.
+ */
+export function namedProjects(said: string, titles: string[]): string[] {
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return titles
+    .map((title) => ({ title, at: said.search(new RegExp(`(^|[^\\p{L}\\p{N}])${escape(title)}(?![\\p{L}\\p{N}])`, 'u')) }))
+    .filter((hit) => hit.at >= 0)
+    .sort((a, b) => a.at - b.at)
+    .map((hit) => hit.title);
+}
+
+/** The note a call turn carries about projects already described, or '' when there are none. */
+export async function describedNote(said: string): Promise<string> {
+  const named = namedProjects(said, (await loadProjects().catch(() => [])).map((p) => p.title));
+  return named.length ? `\n[On this call you have already described: ${named.join(', ')}. Do not pitch them again.]` : '';
 }

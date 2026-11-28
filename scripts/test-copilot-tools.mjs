@@ -100,6 +100,25 @@ const make = (extra = {}) => {
   const second = make({ said: `Let's start with ${r1.title}.` });
   const r2 = await run(second.tool, 'tour_next');
   assert.notEqual(r2.title, r1.title, 'the tour does not repeat a stop');
+  // With the pages the visitor has been on, a stop only named (Maybe, recommended from the work list on 2026-11-27) is still
+  // the next one; a stop they were taken to is skipped, and so is the page they are on.
+  const named = make({ said: `${r1.title} is a good place to start.`, seen: ['/', '/#work'], page: { path: '/' } });
+  const r3 = await run(named.tool, 'tour_next');
+  assert.equal(r3.title, r1.title, 'a stop only named is still opened');
+  const went = make({ said: '', seen: ['/', named.actions[0].path] });
+  const r4 = await run(went.tool, 'tour_next');
+  assert.notEqual(r4.title, r1.title, 'a stop already visited is skipped');
+  assert.notEqual(r4.after, r1.title, 'and is not named as the one after');
+  const here = make({ said: '', seen: [], page: { path: named.actions[0].path } });
+  assert.notEqual((await run(here.tool, 'tour_next')).title, r1.title, 'the page on screen is not the next stop');
+}
+
+// 4b. The projects already named on a call, for the "do not pitch them again" note.
+{
+  const walk = await import(new URL('./backend/lib/copilot/walk.js', root).href);
+  assert.deepEqual(walk.namedProjects('Riley takes calls. Maybe is the one to try first.', ['Maybe', 'Riley', 'Octo']), ['Riley', 'Maybe']);
+  assert.deepEqual(walk.namedProjects('Octopus and Rileys are not titles.', ['Octo', 'Riley']), [], 'whole words only');
+  assert.deepEqual(walk.namedProjects('', ['Maybe']), []);
 }
 
 // 5. A line for someone else is reported to the route.

@@ -236,6 +236,21 @@ class _LocalStream(tts.ChunkedStream):
 # "Hmm.", "uh", "um", "like": thinking aloud at the start of a turn is not part of the question (copilot-engine's stripFillers).
 FILLER = re.compile(r'^(?:(?:hmm+|hm+|uh+|um+|umm+|er+|erm|ah+|oh|well|like|so|okay so|you know|i mean)(?=[\s,.…-]|$)[\s,.…-]*)+', re.I)
 JOIN_WITHIN_S = 10.0  # more speech this soon after a reply was handed over, before it began, joins the earlier words
+# LiveKit runs one turn's on_user_turn_completed at a time and makes the next wait (agent_activity.py, 1.8.8): a turn whose
+# handler starts this soon after the last one ended was said while that one was still being answered.
+QUEUED_S = 0.5
+
+
+def queued_repeat(before: str, said: str, queued: bool) -> bool:
+    """A line said again while its first saying was still being answered: the caller heard nothing yet and asked twice. On
+    2026-11-27 "Sure." came twice, 3 s apart, during an 8 s turn, and both got a reply ("Opening the Maybe page", then "Yes,
+    and the page is already on your screen"). Only a queued turn counts: the same word after the reply began is a new turn."""
+    if not queued or not before or not said:
+        return False
+    a, b = before.strip().lower(), said.strip().lower()
+    if REPLY.match(a) and REPLY.match(b):
+        return True  # "Sure." then "Yes, sure.": one answer to one question
+    return difflib.SequenceMatcher(None, a, b).ratio() >= REPEAT_LIKE
 
 class Copilot(Agent):
     """No LLM of its own: each finished turn goes to the copilot engine in the caller's page, and its reply is spoken."""
@@ -249,6 +264,8 @@ class Copilot(Agent):
         self._speech = None
         self._said = ''
         self._said_at = 0.0
+        self._asked = ''  # the last line sent to the page, and when its handler ended (queued_repeat)
+        self._handled_at: float | None = None
         self._dropped: dict[str, Heard] = {}  # the last few dropped turns' voices, for agent.claim
         stt_.on_dropped = self.dropped
 
@@ -307,10 +324,22 @@ class Copilot(Agent):
         if not said:
             raise StopResponse()  # "hmm", "uh…": someone thinking, not a turn
         t = time.perf_counter()
+        queued = self._handled_at is not None and t - self._handled_at < QUEUED_S
+        if queued_repeat(self._asked, said, queued):
+            self._tel.ignored(said, 'asked again while waiting', self._stt.last_confidence, _round(self._stt.last_heard.score), 0.0)
+            self._handled_at = time.perf_counter()
+            raise StopResponse()  # the reply to the first saying is already on its way
+        try:
+            await self._answer(said, t)
+        finally:
+            self._handled_at = time.perf_counter()
+
+    async def _answer(self, said: str, t: float) -> None:
         sp = self._speech
         if sp is not None and not sp.done() and self._tts.first_ms is None and t - self._said_at < JOIN_WITHIN_S:
             sp.interrupt()  # the earlier reply never started: this is the rest of the same question
             said = f'{self._said} {said}'.strip()
+        self._asked = said
         turn = uuid.uuid4().hex
         heard = {'turn': turn, 'stt_ms': self._stt.last_ms, 'confidence': self._stt.last_confidence, 'language': self._stt.last_language,
                  'voiceMatch': _round(self._stt.last_heard.score)}

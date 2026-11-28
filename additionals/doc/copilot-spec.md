@@ -47,7 +47,7 @@ A thread is something the person started that spans turns. Any number can be ope
 | Page | `page { path, title }` | always open | `navigate`, `step_list`, a tour stop, `booking_start` | never | today |
 | List position | the page itself (a paper, post or project page sits in its list) | landing on a list item | `step_list` | leaving the list | today |
 | Booking (voice) | `flow { kind: 'booking', data }` (`bookingState.ts`) | `booking_start` | the current step's tool | its last step, `booking_cancel`, hanging up | today |
-| Tour | `{ route, stop, paused }` | `tour_start` | `tour_next`, `tour_back`, `tour_skip` | `tour_end`, the last stop, a new `tour_start` | planned; today `tour_next` guesses the next stop from what was already said (`nextTourStop(said)`) |
+| Tour | `{ route, stop, paused }` | `tour_start` | `tour_next`, `tour_back`, `tour_skip` | `tour_end`, the last stop, a new `tour_start` | planned; today `tour_next` skips the pages the visitor has been on in this conversation (the page sends them as `seen`), or, from an older page, the stops already named (`nextTourStop(said, seen)`) |
 | Cut | `{ said, heardUntil }`: where the last spoken reply was interrupted | the voice agent, on a barge-in | none | the next turn | planned |
 
 Planned wire shape, replacing `flow` (both accepted while the page moves over):
@@ -195,7 +195,7 @@ Both runners play conversations through a local backend's real `/api/copilot/cha
 ## 12. Known gaps
 
 - The prompts contradict INV-8. The base prompt, sent on both channels, asks for small talk to "end with a short question or hook". The voice note forbids handing the turn back, yet also says to end only "about a third of replies" on a throwaway line instead of a question, which allows two in three to end in one. This likely feeds the INV-8 failures.
-- `tour_next` finds the next stop by looking for stop titles in what was already said: a stop mentioned in passing is skipped, and nothing can pause or resume a tour. MR-2 shows it: after a detour, "keep going" goes to `step_list` or to another stop.
+- Nothing can pause or resume a tour. `tour_next` now skips the pages visited (`seen`) rather than every stop named, so a stop mentioned in passing is no longer skipped, but MR-2 still shows that after a detour "keep going" can go to `step_list` or to another stop.
 - A booking step takes a line that is not an answer as one. "I just told you the name" was taken as a yes to the spelling, "Yes, that's right" and a repeated "Book a call" became a pronunciation ("Poo-jun") nobody said, and a bare "No." at the name step cancelled the booking. The step's tool is the only one offered besides repeat and cancel, so the model reaches for it (INV-4, MR-6).
 - On a call, `share_link` is offered and returns ok, but `route.ts` drops `link` actions on a call and the page shows no chips there, so the reply says a link is "under the answer" and nothing appears.
 - The model rewords short booking lines (EX-1, 16 of 22 runs), so a line the code wrote is not always what is said.
@@ -206,6 +206,8 @@ Both runners play conversations through a local backend's real `/api/copilot/cha
 - No real spoken call has been tested since tools replaced the matching.
 
 ## Revision history
+
+- 2026-11-27: Fixes from the owner's screen recording of a call (TASK-DB-0167). On a call the voice rules win over the chat's "offer and wait for a yes": "show me the projects" calls `tour_next`, a project is never pitched from another page, a short "sure" or "okay" means take the next step, and replies end on what comes next as a statement, never "Want me to...?" or an either/or. A call turn carries the projects already described (`describedNote`), so they are not pitched again. Summaries start with the first passage and no "I'll summarise" (also dropped by the text filter). The worker drops a line said again while its first saying was still being answered (`queued_repeat`). On the page: the moon's bubble shows the sentence being spoken (not the reply's first 117 characters), opens below the moon near the top, no longer tilts with it and keeps clear of the call pill; a list answer scrolls to the card it names; a filler's bubble shows only the words already heard; pages leave room for the pill (`data-call-pill`).
 
 - 2026-11-05: First version.
 - 2026-11-06: A visitor can send Pujan a message from the chat (`send_message`, `deploy/contact-mail/`).

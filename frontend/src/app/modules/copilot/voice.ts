@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { apiStatus, copilot, reportVoiceFailure, requestVoiceGrant, typedReply } from './store';
 import type { LocalAudioTrack, Room } from 'livekit-client';
+import { isGoAhead } from './goAhead';
 import { noteActivity, pauseNudges, playSpokenReply, preloadHold, isNudge, resumeNudges, setCallOn, startHold, startNudges, startThinking, stopHold, stopNudges, withoutEcho, type Thinking } from './holdAudio';
 import { pickOrigin, type SkyOrigin } from './skyOrigin';
 
@@ -240,7 +241,7 @@ export const voice = {
         // Nothing is quiet while an answer is worked out: the reminders hold off, and fillers fill the wait.
         pauseNudges();
         set({ thinking: true });
-        const waiting = startThinking((hold) => set({ hold }));
+        const waiting = startThinking((hold) => set({ hold }), { brisk: isGoAhead(question) });
         thinking = waiting;
         thinkingSince = Date.now();
         let answer = '';
@@ -264,9 +265,10 @@ export const voice = {
           stepTimers.push(setTimeout(() => copilot.go(step.path, { slow: true, agent: true }), SPEECH_LEAD_MS + (step.at / SPEECH_CHARS_PER_S) * 1000));
         }
         // A list page (the research papers, the posts, the work): scrolled through while the answer names what is on it.
+        // When the answer names one of its cards, the page goes to that card instead and the moon sits beside it.
         if (copilot.takeListScroll() && answer) {
           const ms = Math.min(Math.max((answer.length / SPEECH_CHARS_PER_S) * 1000, 5000), 22_000);
-          stepTimers.push(setTimeout(() => copilot.scrollList(ms), SPEECH_LEAD_MS));
+          stepTimers.push(setTimeout(() => { if (!copilot.showNamedCard(answer)) copilot.scrollList(ms); }, SPEECH_LEAD_MS));
         }
         // A summary: one swipe through the post, paced by the speech.
         const swiped = copilot.takeSwipe();

@@ -88,7 +88,7 @@ export type BookingHold = { get: () => BookingFlow | null; set: (flow: BookingFl
 
 export type SongHold = { session: string; exempt: boolean; ip?: string };
 
-export function makeTools(emit: (action: CopilotAction) => void, options: { canNavigate: boolean; citations?: Citations; voice?: boolean; page?: { path: string }; said?: string; lastReply?: string; booking?: BookingHold; notForMe?: () => void; songs?: SongHold }) {
+export function makeTools(emit: (action: CopilotAction) => void, options: { canNavigate: boolean; citations?: Citations; voice?: boolean; page?: { path: string }; said?: string; seen?: string[]; lastReply?: string; booking?: BookingHold; notForMe?: () => void; songs?: SongHold }) {
   const citations = options.citations;
   let buttonsShown = false;
   let messageSent = false;
@@ -215,7 +215,7 @@ export function makeTools(emit: (action: CopilotAction) => void, options: { canN
     }),
 
     outline_passages: tool({
-      description: `For a walk through one post, paper or project: the passages to talk about, in order, each with its heading and a first sentence you may quote. A normal "summarise it" gets ${SUMMARY_PASSAGES} passages: one short sentence each (15 to 20 seconds in all), then a short offer to go deeper into one part. Only when the visitor asks to be walked through the whole post, or to go deeper, pass depth "full" for up to ${MAX_PASSAGES} passages (about 35 seconds). The page follows the passages by itself as you speak them, in order: do not call cite_section for them.`,
+      description: `For a walk through one post, paper or project: the passages to talk about, in order, each with its heading and a first sentence you may quote. A normal "summarise it" gets ${SUMMARY_PASSAGES} passages: one short sentence each (15 to 20 seconds in all), then one short line naming a part worth going deeper into, as a statement, not a question. Only when the visitor asks to be walked through the whole post, or to go deeper, pass depth "full" for up to ${MAX_PASSAGES} passages (about 35 seconds). The page follows the passages by itself as you speak them, in order: do not call cite_section for them.`,
       inputSchema: z.object({ path: z.string().max(200), depth: z.enum(['summary', 'full']).optional() }),
       execute: async ({ path, depth }) => {
         const clean = path.split('#')[0];
@@ -239,7 +239,7 @@ export function makeTools(emit: (action: CopilotAction) => void, options: { canN
     }),
 
     summarize_page: tool({
-      description: 'Summarise the post, paper or project the visitor is on (or one you name by path), in one step: it returns what the page is about and the passages to speak, and the page follows them by itself. Then SAY the summary: one short sentence per passage, three at most, about 20 seconds, ending with a short offer to go deeper. A passage whose heading starts "Figure" or "Diagram" is a chart the page is showing: say what it shows. Prefer this over read_paper, read_blog and outline_passages for any "summarise this", "what is this about", "explain this".',
+      description: 'Summarise the post, paper or project the visitor is on (or one you name by path), in one step: it returns what the page is about and the passages to speak, and the page follows them by itself. Then SAY the summary: one short sentence per passage in your own words, three at most, about 20 seconds, starting with the first passage itself (never "I\'ll summarise...") and ending with one short line naming a part worth going deeper into, as a statement. The "about" text is background for you: never read it out. A passage whose heading starts "Figure" or "Diagram" is a chart the page is showing: say what it shows. Prefer this over read_paper, read_blog and outline_passages for any "summarise this", "what is this about", "explain this".',
       inputSchema: z.object({ path: z.string().max(200).optional() }),
       execute: async ({ path }) => {
         const clean = (path ?? options.page?.path ?? '').split('#')[0];
@@ -333,10 +333,10 @@ export function makeTools(emit: (action: CopilotAction) => void, options: { canN
     }),
 
     tour_next: tool({
-      description: 'Take the visitor to the next stop of a tour of my best work that you have not named yet in this conversation. Use it when they leave the choice to you ("show me anything", "you pick", "surprise me", "give me a tour", "keep going" on a tour). Say one thing about the stop and what comes after it.',
+      description: 'Take the visitor to the next stop of a tour of my best work that they have not been taken to yet in this conversation. Use it when they leave the choice to you ("show me anything", "you pick", "surprise me", "give me a tour", "keep going" on a tour) and when they ask to see my projects or work in general ("let\'s look at the projects", "show me your work"). Say one thing about the stop, then what comes after it as a statement ("Next up is <after>; just say next.")',
       inputSchema: z.object({}),
       execute: async () => {
-        const next = await nextTourStop(options.said ?? '');
+        const next = await nextTourStop(options.said ?? '', options.seen, options.page?.path);
         if (!next) return { ok: false, error: 'the tour is finished; offer a free call' };
         emit({ kind: 'navigate', path: next.stop.path, label: `Open ${next.stop.title}`, go: true });
         return { ok: true, title: next.stop.title, about: next.stop.blurb, after: next.after?.title };

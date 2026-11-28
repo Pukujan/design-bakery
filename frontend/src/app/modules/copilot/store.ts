@@ -13,6 +13,7 @@ import { agentCursor } from './agentCursor';
 import { preloadWalk, primeReplyVoice, replyVoiceOff, setWalking, speakReply, walkIdle, walkLine, type WalkStep } from './holdAudio';
 import { citeAt, MAX_CITES, passageSchedule, planRoute, sentenceStart, swipePlan, swipeY } from './citeRoute';
 import { clearQuote, highlightQuote } from './quoteHighlight';
+import { namedCard } from './speechFollow';
 import { capPage, historyToSend, planSummary, RETRY_MS, type Summary } from './memory';
 
 export type CopilotAction =
@@ -149,6 +150,18 @@ function setSummary(next: Summary | null) {
 
 /** The voice booking's place (bookingFlow.ts on the server): sent with each line, replaced by each reply's `flow` event. */
 let callFlow: unknown = null;
+
+/**
+ * The pages the visitor has been on in this conversation, sent with each turn: the tour's progress (backend walk.ts), so a
+ * project the copilot only named is still a stop and one it already opened is not offered again.
+ */
+const visited = new Set<string>();
+const noteVisited = (path: string) => {
+  const clean = path.split('#')[0] || '/';
+  visited.delete(clean);
+  visited.add(clean);
+  while (visited.size > 60) visited.delete(visited.values().next().value as string);
+};
 
 let state: CopilotState = { messages: load(), busy: false, open: false, heroVisible: false, draft: '' };
 let nextId = state.messages.reduce((max, m) => Math.max(max, m.id), 0) + 1;
@@ -481,6 +494,21 @@ let stopSwipe: (() => void) | null = null;
 const LIST_PAGE = /^\/(?:research|blogs|work)\/?$|^\/?#work$/;
 let listMove = false;
 
+/** On a list page: scroll to the card the answer names and sit beside its title. False when it names none on the page. */
+function showNamedCard(answer: string): boolean {
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href^="/work/"], a[href^="/blogs/"], a[href^="/research/papers/"]')];
+  const cards = links.map((link) => ({ link, heading: link.querySelector<HTMLElement>('h2, h3, h4') }));
+  const at = namedCard(answer, cards.map((card) => ({ title: card.heading?.textContent ?? '' })));
+  if (at < 0) return false;
+  const { link, heading } = cards[at];
+  stopSwipe?.();
+  const seconds = scrollStageToElement(link, { slow: true, offset: -Math.round(window.innerHeight * 0.18) });
+  if (seconds > 0) agentCursor.startScroll(link.getBoundingClientRect().top > 0 ? 'down' : 'up', seconds * 1000);
+  window.setTimeout(() => void agentCursor.perch(heading ?? link), seconds * 1000 + 150);
+  agentCursor.release(Math.max(8000, (answer.length / 14) * 1000 + 3000));
+  return true;
+}
+
 /**
  * Scrolls down through a list page, slowly, for as long as the answer takes to say, so every card is on the screen as it is
  * talked about (2026-11-05: "it said eleven papers and I could only see the first few"). The visitor's own wheel, touch or key
@@ -610,6 +638,7 @@ export const copilot = {
     reveals.clear();
     generation += 1;
     setSummary(null);
+    visited.clear();
     set({ messages: [], busy: false });
   },
   stop() {
@@ -714,6 +743,7 @@ export const copilot = {
     return yes;
   },
   scrollList: scrollThroughList,
+  showNamedCard,
   stopSwipe: () => stopSwipe?.(),
   takeCites(answer: string) {
     const cites = pendingCites;
@@ -764,6 +794,8 @@ export const copilot = {
       }
       lastAsk = { key, at: Date.now() };
     }
+    noteVisited(window.location.pathname);
+    noteVisited(page.path);
     const history = historyToSend(state.messages, summary);
     const userId = nextId++;
     const replyId = nextId++;
@@ -958,7 +990,7 @@ async function stream(
     signal,
     headers: { 'content-type': 'application/json', 'x-copilot-pass': await getPass(false, signal) },
     // `toMe`: the visitor said this line was for the copilot ("Answer this"), so the server does not ask whether it was.
-    body: JSON.stringify({ messages, page, voice, ...(!voice && !replyVoiceOff() ? { speak: true } : {}), ...(toMe ? { toMe } : {}), ...(voice && callFlow ? { flow: callFlow } : {}), ...(notes ? { summary: notes.text, covered: notes.covers } : {}) }),
+    body: JSON.stringify({ messages, page, voice, seen: [...visited], ...(!voice && !replyVoiceOff() ? { speak: true } : {}), ...(toMe ? { toMe } : {}), ...(voice && callFlow ? { flow: callFlow } : {}), ...(notes ? { summary: notes.text, covered: notes.covers } : {}) }),
   });
   if (res.status === 401 && !retried) {
     pass = null;

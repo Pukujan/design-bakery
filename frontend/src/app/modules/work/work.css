@@ -47,6 +47,11 @@
   max-width: 62rem;
 }
 
+/* A voice call's pill sits at the bottom of the screen: the hero's title and line stay above it. */
+html[data-call-pill] .work-hero {
+  padding-bottom: calc(3rem + 96px);
+}
+
 .work-kicker {
   margin: 0 0 1rem;
   color: var(--work-accent);

@@ -211,6 +211,14 @@ export default function VoiceOrb() {
   const [nudge, setNudge] = useState(0);
   const drag = useRef<{ id: number; x: number; y: number; origin: Offset; rect: DOMRect; moved: boolean } | null>(null);
 
+  // While the pill is up, pages leave room for it at the bottom (work.css, lab css), so it never sits on a subtitle or the last
+  // lines of a section (2026-11-27: "An AI that reads the h..." under the pill for a whole project page).
+  useEffect(() => {
+    if (!mode) return;
+    document.documentElement.dataset.callPill = '';
+    return () => { delete document.documentElement.dataset.callPill; };
+  }, [mode]);
+
   // Stars gather each time a call starts, not on every redraw.
   useEffect(() => {
     const from = previousMode.current;

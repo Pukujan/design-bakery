@@ -7,6 +7,7 @@ import { nearestEdge } from './citeRoute';
 import { useCopilot } from './store';
 import { audioLevel, useVoice } from './voice';
 import { agentCursor } from './agentCursor';
+import { bubbleBelow, spokenFor, spokenSentence } from './speechFollow';
 import './moon-cursor.css';
 
 type Mood = 'happy' | 'scared' | 'whee' | 'sleepy' | 'wink' | 'love' | 'wow';
@@ -34,6 +35,7 @@ export default function MoonCursor({ peek = null }: { peek?: ReplyPeek | null })
   useEffect(() => agentCursor.setOnCall(voice.status !== 'idle'), [voice.status]);
   const rootRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
   const eyesRef = useRef<SVGGElement>(null);
   const agentRef = useRef(agent);
   const talkingRef = useRef(false);
@@ -54,6 +56,9 @@ export default function MoonCursor({ peek = null }: { peek?: ReplyPeek | null })
   agentRef.current = agent;
   const [mood, setMood] = useState<Mood>('happy');
   const [spinning, setSpinning] = useState(0);
+  /** The reply being spoken and when its voice began: the bubble follows it sentence by sentence (speechFollow.ts). */
+  const spoken = useRef<{ text: string; start: number } | null>(null);
+  const [, setSpeechTick] = useState(0);
 
   useEffect(() => {
     if (!active) return;
@@ -240,10 +245,15 @@ export default function MoonCursor({ peek = null }: { peek?: ReplyPeek | null })
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
 
-    const place = (point: { x: number; y: number }) => ({
-      x: clamp(point.x, MARGIN, window.innerWidth - SIZE - MARGIN),
-      y: clamp(point.y, MARGIN + 56, window.innerHeight - SIZE - MARGIN),
-    });
+    // The call's pill and its buttons stay clear: over the pill's span the moon keeps above it, so neither it nor its bubble
+    // covers "Go silent" (2026-11-27: the bubble sat on it for ten seconds).
+    let pill: DOMRect | null = null;
+    const place = (point: { x: number; y: number }) => {
+      const x = clamp(point.x, MARGIN, window.innerWidth - SIZE - MARGIN);
+      let y = clamp(point.y, MARGIN + 56, window.innerHeight - SIZE - MARGIN);
+      if (pill && pill.width > 0 && x + SIZE > pill.left - 24 && x < pill.right + 24) y = Math.min(y, Math.max(MARGIN + 56, pill.top - SIZE - 28));
+      return { x, y };
+    };
 
     const frame = (now: number) => {
       // Placed at once, so a frame that is late (a hidden tab) never leaves it in the corner.
@@ -253,6 +263,7 @@ export default function MoonCursor({ peek = null }: { peek?: ReplyPeek | null })
       lastTick = now;
       root = rootRef.current ?? root;
       body = bodyRef.current ?? body;
+      pill = document.querySelector('.vo')?.getBoundingClientRect() ?? null;
       const a = agentRef.current;
       if (!a.scroll && swiping) {
         swiping = false;
@@ -497,6 +508,9 @@ export default function MoonCursor({ peek = null }: { peek?: ReplyPeek | null })
         bubbleSide = side;
         root.dataset.side = side;
       }
+      // Near the top of the screen it opens below the moon (under its label), so its first line is never off the screen.
+      const vside = bubbleBelow(pos.y, anchorRef.current?.offsetHeight ?? 0) ? 'below' : 'above';
+      if (root.dataset.vside !== vside) root.dataset.vside = vside;
       lean *= 0.92;
       tilt *= 0.92;
       const roll = clamp(vel.x * 0.05, -28, 28) + lean + tilt * 0.4 + spinRoll;
@@ -546,14 +560,26 @@ export default function MoonCursor({ peek = null }: { peek?: ReplyPeek | null })
   // What the moon says: the line being spoken while it connects or reminds, dots while it thinks, and the start of the
   // answer while it speaks. In a text chat it carries the reply for a visitor who has scrolled away from the chat (peek).
   const lastReply = [...messages].reverse().find((m) => m.role === 'assistant' && m.text)?.text ?? '';
-  const excerpt = lastReply.length > 120 ? `${lastReply.slice(0, 117).trimEnd()}...` : lastReply;
+  // The reply's voice began when the agent is first heard after it arrived; from then the bubble shows the sentence being said,
+  // and it holds through the short gaps between sentences (the speaking flag drops in each one) until the reply is done.
+  useEffect(() => {
+    if (voice.speaking === 'agent' && lastReply && spoken.current?.text !== lastReply) spoken.current = { text: lastReply, start: Date.now() };
+  }, [voice.speaking, lastReply]);
+  const following = spoken.current !== null && spoken.current.text === lastReply && voice.status === 'connected' && !voice.thinking
+    && voice.speaking !== 'user' && Date.now() - spoken.current.start < spokenFor(spoken.current.text);
+  useEffect(() => {
+    if (!following) return;
+    const timer = window.setInterval(() => setSpeechTick((n) => n + 1), 350);
+    return () => window.clearInterval(timer);
+  }, [following]);
+  const excerpt = following && spoken.current ? spokenSentence(spoken.current.text, Date.now() - spoken.current.start) : '';
   const bubble: { kind: 'text' | 'dots'; text: string } | null = voice.hold
     ? { kind: 'text', text: voice.hold }
     : agent.caption
       ? { kind: 'text', text: agent.caption }
       : voice.thinking
       ? { kind: 'dots', text: '' }
-      : voice.speaking === 'agent' && excerpt
+      : excerpt
         ? { kind: 'text', text: excerpt }
         : peek
           ? peek
@@ -597,31 +623,6 @@ export default function MoonCursor({ peek = null }: { peek?: ReplyPeek | null })
         </svg>
         <span className="moon-zzz">z z</span>
         <span className="moon-grab" />
-        <div className="moon-bubble-anchor">
-        <AnimatePresence>
-          {bubble && (
-            <motion.div
-              key={bubble.kind === 'dots' ? 'dots' : bubble.text}
-              className="moon-bubble"
-              initial={{ opacity: 0, scale: 0.6, y: 6 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.8 }}
-              transition={{ duration: 0.2 }}
-            >
-              {bubble.kind === 'dots' ? (
-                <span className="moon-dots">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              ) : (
-                bubble.text
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
-        </div>
-        {agent.visible && <span className="moon-label">AI Pujan</span>}
         <AnimatePresence>
           {agent.presses > 0 && agent.visible && (
             <motion.span
@@ -634,6 +635,32 @@ export default function MoonCursor({ peek = null }: { peek?: ReplyPeek | null })
             />
           )}
         </AnimatePresence>
+      </div>
+      {/* Outside the body, so they follow the moon without its roll, squash and spin: a tilted bubble cannot be read. */}
+      {(agent.visible || voice.status === 'connected') && <span className="moon-label">AI Pujan</span>}
+      <div ref={anchorRef} className="moon-bubble-anchor">
+      <AnimatePresence mode="wait" initial={false}>
+        {bubble && (
+          <motion.div
+            key={bubble.kind === 'dots' ? 'dots' : bubble.text}
+            className={`moon-bubble${bubble.kind === 'dots' ? ' moon-bubble-dots' : ''}`}
+            initial={{ opacity: 0, scale: 0.6, y: 6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8 }}
+            transition={{ duration: 0.2 }}
+          >
+            {bubble.kind === 'dots' ? (
+              <span className="moon-dots">
+                <i />
+                <i />
+                <i />
+              </span>
+            ) : (
+              bubble.text
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
       </div>
     </div>
   );
