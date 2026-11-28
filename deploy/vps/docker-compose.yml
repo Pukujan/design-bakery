@@ -47,6 +47,10 @@ services:
   # this service does not affect the frontend deploy.
   api:
     container_name: design-bakery-api
+    # CPU first when the VPS is busy (TASK-DB-0167): on 2026-11-28 six CI runners (2 CPUs each) and an Octo view refresh
+    # held the 12 cores at a load of 85, every model looked slow to this container and a call turn timed out. A weight,
+    # not a cap: it changes nothing while the machine has CPU to spare. The default is 1024.
+    cpu_shares: 4096
     image: ${DESIGN_BAKERY_API_IMAGE:-design-bakery-api:local}
     build:
       context: ../..
@@ -88,6 +92,10 @@ services:
   voice:
     profiles: ["voice"]
     container_name: design-bakery-voice
+    # CPU first when the VPS is busy (TASK-DB-0167): on 2026-11-28 six CI runners (2 CPUs each) and an Octo view refresh
+    # held the 12 cores at a load of 85, every model looked slow to this container and a call turn timed out. A weight,
+    # not a cap: it changes nothing while the machine has CPU to spare. The default is 1024.
+    cpu_shares: 4096
     image: ${DESIGN_BAKERY_VOICE_IMAGE:-design-bakery-voice:local}
     build:
       context: ../../voice-agent

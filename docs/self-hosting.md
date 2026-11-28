@@ -170,6 +170,7 @@ serves them (`backend/src/api/ogPreview.ts`) and the Caddyfile routes those path
 
 ## 5. Operational notes
 
+- **CPU priority.** `api` and `voice` run with `cpu_shares: 4096` (the default is 1024), so a busy VPS (CI runners, an Octo view refresh) serves the copilot's turns first. It is a weight, not a cap; check it with `docker inspect design-bakery-api --format '{{.HostConfig.CpuShares}}'`.
 - **Only touch this stack.** Other services share the VPS (Octo, Komodo, Precedent, ACS,
   the copilot voice stack and more; see `vps/PLAN.md`). This deploy touches only its own
   containers, image tags and ports 8085 / 8789.
