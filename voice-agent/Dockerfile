@@ -18,9 +18,11 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 # Hush's model (huggingface.co/weya-ai/hush, Apache 2.0) and the voice match's speaker model (3D-Speaker ERes2Net, Apache 2.0,
 # from sherpa-onnx's releases), pinned by checksum.
+# The speaker model was re-uploaded on 2026-11-19 (re-exported with PyTorch 2.14.1 instead of 2.4.1): compared with the file
+# pinned before (c5915837...), its 191 weight tensors and 516 graph nodes are identical; only the producer version differs.
 ADD --checksum=sha256:45632ccaa82b71bb743d6caa7c78e983fe2f2790a3af7f6ec48e6ed7ba085df6 \
     https://huggingface.co/weya-ai/hush/resolve/a55d932cbf6344d284ac985f21e7f6e5bc4d38a5/onnx/advanced_dfnet16k_model_best_onnx.tar.gz /opt/models/hush.tar.gz
-ADD --checksum=sha256:c59158379255ad66e161679cca6af8d52d51e389e3224ab7d7a7baae295c2db5 \
+ADD --checksum=sha256:c4947caf150b8502fdd75bbe4089b971ab1ec42e90ee3ba547faca2cde44d9ee \
     https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_eres2net_sv_en_voxceleb_16k.onnx /opt/models/voice-match.onnx
 COPY --from=hush /libweya_nc.so /opt/hush/libweya_nc.so
 ENV HUSH_LIB=/opt/hush/libweya_nc.so HUSH_MODEL=/opt/models/hush.tar.gz VOICE_MATCH_MODEL=/opt/models/voice-match.onnx PYTHONUNBUFFERED=1
