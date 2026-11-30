@@ -45,3 +45,26 @@ Blocked/uncertain:
 
 Next:
 - Owner reviews the screenshots and merges PR #271 once checks pass; then set the command-center env on the VPS when its read API has an address.
+
+### 2026-11-30 07:23:14 UTC — claude-opus-5.5
+
+<!-- continuity:checkpoint {"agent":"claude-opus-5.5","blocked":["content.design-bakery.com not answering yet; all command-center posts are drafts; COMMAND_CENTER_SITE_URLS waits on the project sites' addresses."],"changed":["backend/src/commandCenter/projectPosts.ts, frontend lib/latestFeed.ts and lib/projectPosts.ts, BlogListPage and writing.css, test-project-posts, env docs and examples"],"completed":["Wired the decided read API: default base https://content.design-bakery.com (no key), design-bakery feed added, failures cached a minute, /blogs links titles and the names in mentions"],"decisions":["no new decisions"],"evidence":["test:project-posts (mentions, default base, off switch, minute cache), test:homepage-content, frontend typecheck, eslint, backend tsc, orphans pass; /blogs project rows rechecked at 1440 and 390 px. content.design-bakery.com did not resolve at checkpoint time."],"evidence_class":"observed","next_action":"Owner reviews the screenshots and merges PR #271 once checks pass; set COMMAND_CENTER_SITE_URLS on the VPS when the project sites have addresses.","protocol_version":"0.1.0-draft","schema":"project-continuity.checkpoint.v1","task_id":"DB-0168","timestamp":"2026-11-30T07:23:14Z"} -->
+<!-- continuity:checkpoint-operation {"payload_sha256":"f86bd5ff145b80100caea8020d4de389bc6db4bd4a898ec9b5e3ab7f46bcc9c5","request_id":"dd1ab5d3d62c454296e48e4a7a5f280d","schema":"project-continuity.checkpoint-operation.v1","task_id":"DB-0168"} -->
+
+Completed:
+- Wired the decided read API: default base https://content.design-bakery.com (no key), design-bakery feed added, failures cached a minute, /blogs links titles and the names in mentions
+
+Evidence:
+- test:project-posts (mentions, default base, off switch, minute cache), test:homepage-content, frontend typecheck, eslint, backend tsc, orphans pass; /blogs project rows rechecked at 1440 and 390 px. content.design-bakery.com did not resolve at checkpoint time.
+
+Decisions:
+- no new decisions
+
+Changed:
+- backend/src/commandCenter/projectPosts.ts, frontend lib/latestFeed.ts and lib/projectPosts.ts, BlogListPage and writing.css, test-project-posts, env docs and examples
+
+Blocked/uncertain:
+- content.design-bakery.com not answering yet; all command-center posts are drafts; COMMAND_CENTER_SITE_URLS waits on the project sites' addresses.
+
+Next:
+- Owner reviews the screenshots and merges PR #271 once checks pass; set COMMAND_CENTER_SITE_URLS on the VPS when the project sites have addresses.
