@@ -11,6 +11,7 @@ import { usePortfolio } from '@/portfolios/PortfolioContext';
 import { BlogListHead } from '@/seo/BlogListHead';
 import { FlowText } from '@/modules/lab/FlowText';
 import { useProjectPosts, type ProjectPost } from '@/lib/projectPosts';
+import { linkMentions } from '@/lib/latestFeed';
 import '@/modules/lab/lab.css';
 import './writing.css';
 
@@ -29,7 +30,27 @@ function matchesQuery(post: ProjectPost, query: string): boolean {
   return [post.title, post.summary, post.projectName, post.type].some((field) => field.toLowerCase().includes(q));
 }
 
-/** Posts from the owner's other projects (command center), each tagged by project; a row opens it on that project's site. */
+/** A project post's summary, with each person or partner it names linked to their public page. */
+function MentionText({ post }: { post: ProjectPost }) {
+  return (
+    <span className="writing-excerpt">
+      {linkMentions(post.summary, post.mentions).map((part, i) =>
+        part.url ? (
+          <a key={i} href={part.url} className="writing-mention" target="_blank" rel="noopener noreferrer">
+            {part.text}
+          </a>
+        ) : (
+          <span key={i}>{part.text}</span>
+        ),
+      )}
+    </span>
+  );
+}
+
+/**
+ * Posts from the owner's projects (command center), each tagged by project. The title opens the post on that
+ * project's site; names in the summary link to the people and partners themselves.
+ */
 function ProjectPostRows({ posts }: { posts: ProjectPost[] }) {
   return (
     <section className="writing-projects" aria-labelledby="writing-projects-title">
@@ -38,26 +59,24 @@ function ProjectPostRows({ posts }: { posts: ProjectPost[] }) {
       </h2>
       <ol className="writing-list">
         {posts.map((post, index) => {
-          const inner = (
-            <>
-              <span className="writing-index lab-mono">{String(index + 1).padStart(2, '0')}</span>
-              <span className="writing-date lab-mono">{projectPostDate(post)}</span>
-              <span className="writing-project lab-mono">
-                {post.projectName} · {post.type}
-              </span>
-              <FlowText as="span" className="writing-name" text={post.title}>{post.title}</FlowText>
-              {post.summary ? <FlowText as="span" className="writing-excerpt" text={post.summary}>{post.summary}</FlowText> : null}
-            </>
-          );
+          const title = <FlowText as="span" text={post.title}>{post.title}</FlowText>;
           return (
             <li key={`${post.project}-${post.id}`}>
-              {post.url ? (
-                <a href={post.url} className="writing-row" target="_blank" rel="noopener noreferrer">
-                  {inner}
-                </a>
-              ) : (
-                <div className="writing-row writing-row-static">{inner}</div>
-              )}
+              <div className="writing-row writing-row-static">
+                <span className="writing-index lab-mono">{String(index + 1).padStart(2, '0')}</span>
+                <span className="writing-date lab-mono">{projectPostDate(post)}</span>
+                <span className="writing-project lab-mono">
+                  {post.projectName} · {post.type}
+                </span>
+                {post.url ? (
+                  <a href={post.url} className="writing-name writing-name-link" target="_blank" rel="noopener noreferrer">
+                    {title}
+                  </a>
+                ) : (
+                  <span className="writing-name">{title}</span>
+                )}
+                {post.summary ? <MentionText post={post} /> : null}
+              </div>
             </li>
           );
         })}

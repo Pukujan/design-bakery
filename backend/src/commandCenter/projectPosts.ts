@@ -3,10 +3,11 @@
  * any key stays in this process. Its read API is GET <base>/api/sites/<project>/posts → { site, posts },
  * published posts only, newest first.
  *
- * Env (all optional; with COMMAND_CENTER_API_URL unset the list is empty and the site shows its own posts):
- * - COMMAND_CENTER_API_URL   the read API's base, e.g. https://<host>
- * - COMMAND_CENTER_API_KEY   sent as `Authorization: Bearer <key>` when set
- * - COMMAND_CENTER_PROJECTS  comma list of projects, default `octo,nyc-map-agent,owlswift`
+ * Env (all optional):
+ * - COMMAND_CENTER_API_URL   the read API's base, default https://content.design-bakery.com; `off` turns the
+ *                            project posts off (the site then shows its own posts only)
+ * - COMMAND_CENTER_API_KEY   sent as `Authorization: Bearer <key>` when set (the read API needs none today)
+ * - COMMAND_CENTER_PROJECTS  comma list of projects, default `design-bakery,octo,nyc-map-agent,owlswift`
  * - COMMAND_CENTER_SITE_URLS `project=url` pairs, comma separated: where a card links. `{slug}` and `{id}` in the
  *                            url are replaced by the post's, so a site with post pages links the post itself,
  *                            e.g. `octo=https://<octo-site>/latest/{slug}`; without them a card opens the site.
@@ -29,6 +30,8 @@ export type ProjectPost = {
   imageUrl: string | null;
   /** The post on the project's own site, or null when that site has no address yet. */
   url: string | null;
+  /** People and partners the post names, each with their public link (LinkedIn, website) or a consented profile. */
+  mentions: { name: string; url: string | null }[];
 };
 
 type RawPost = {
@@ -41,9 +44,12 @@ type RawPost = {
   date_precision?: unknown;
   image_url?: unknown;
   url?: unknown;
+  mentions?: unknown;
 };
 
-export const DEFAULT_PROJECTS = ['octo', 'nyc-map-agent', 'owlswift'] as const;
+export const DEFAULT_BASE_URL = 'https://content.design-bakery.com';
+
+export const DEFAULT_PROJECTS = ['design-bakery', 'octo', 'nyc-map-agent', 'owlswift'] as const;
 
 export const PROJECT_NAMES: Record<string, string> = {
   octo: 'Octo',
@@ -103,6 +109,25 @@ function postUrl(raw: RawPost, id: string, site: string | undefined): string | n
   return site.replaceAll('{slug}', slug).replaceAll('{id}', encodeURIComponent(id));
 }
 
+/** A mention's link: absolute as given; a profile path (/people/<slug>) on the project's site when that site has an address. */
+function mentionUrl(url: string, site: string | undefined): string | null {
+  if (/^https?:\/\//.test(url)) return url;
+  if (!url.startsWith('/') || !site) return null;
+  try {
+    return new URL(url, new URL(site.replaceAll('{slug}', 'x').replaceAll('{id}', 'x')).origin).toString();
+  } catch {
+    return null;
+  }
+}
+
+function normalizeMentions(raw: unknown, site: string | undefined): ProjectPost['mentions'] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((m) => ({ name: text((m as { name?: unknown })?.name), url: text((m as { url?: unknown })?.url) }))
+    .filter((m) => m.name)
+    .map((m) => ({ name: m.name, url: m.url ? mentionUrl(m.url, site) : null }));
+}
+
 /** One project's response → cards. Drops anything without an id or a title; never throws on odd input. */
 export function normalizeProjectPosts(project: string, body: unknown, site?: string): ProjectPost[] {
   const posts = (body as { posts?: unknown } | null)?.posts;
@@ -127,6 +152,7 @@ export function normalizeProjectPosts(project: string, body: unknown, site?: str
       datePrecision: precision === 'month' || precision === 'year' ? precision : 'day',
       imageUrl: /^https?:\/\//.test(text(raw.image_url)) ? text(raw.image_url) : null,
       url: postUrl(raw, id, site),
+      mentions: normalizeMentions(raw.mentions, site),
     });
   }
   return out;
@@ -158,8 +184,10 @@ export type ProjectPostsConfig = {
 };
 
 export function configFromEnv(env: Record<string, string | undefined> = process.env): ProjectPostsConfig | null {
-  const baseUrl = env.COMMAND_CENTER_API_URL?.trim().replace(/\/+$/, '');
-  if (!baseUrl || !/^https?:\/\//.test(baseUrl)) return null;
+  const raw = env.COMMAND_CENTER_API_URL?.trim();
+  if (raw === 'off') return null;
+  const baseUrl = (raw || DEFAULT_BASE_URL).replace(/\/+$/, '');
+  if (!/^https?:\/\//.test(baseUrl)) return null;
   return {
     baseUrl,
     apiKey: env.COMMAND_CENTER_API_KEY?.trim() || undefined,
@@ -194,12 +222,15 @@ export async function loadProjectPosts(
           headers,
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
-        if (!res.ok) return hit?.posts ?? [];
+        if (!res.ok) throw new Error(`HTTP not ok for ${project}`);
         const posts = normalizeProjectPosts(project, await res.json(), config.siteUrls[project]);
         cache.set(key, { at: now(), posts });
         return posts;
       } catch {
-        return hit?.posts ?? [];
+        // Keep the last good answer, and wait a minute before asking a failing host again.
+        const posts = hit?.posts ?? [];
+        cache.set(key, { at: now(), posts });
+        return posts;
       }
     }),
   );

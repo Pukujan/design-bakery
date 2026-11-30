@@ -15,6 +15,8 @@ export type ProjectPost = {
   datePrecision: 'day' | 'month' | 'year';
   imageUrl: string | null;
   url: string | null;
+  /** People and partners the post names, with their public link or null. */
+  mentions: { name: string; url: string | null }[];
 };
 
 export type FeedBlog = {
@@ -109,4 +111,26 @@ export function mergeFeed(blogs: FeedItem[], projects: FeedItem[], limit = 5, mi
     }
   }
   return top.sort((a, b) => all.indexOf(a) - all.indexOf(b));
+}
+
+export type TextPart = { text: string; url: string | null };
+
+/**
+ * A summary split so each name it mentions can be its own link (people are named with their LinkedIn).
+ * Longer names first, so "Jenny Liu" wins over "Jenny"; names without a link stay plain text.
+ */
+export function linkMentions(text: string, mentions: { name: string; url: string | null }[]): TextPart[] {
+  const named = mentions.filter((m) => m.url && m.name).sort((a, b) => b.name.length - a.name.length);
+  let parts: TextPart[] = [{ text, url: null }];
+  for (const mention of named) {
+    parts = parts.flatMap((part) => {
+      if (part.url || !part.text.includes(mention.name)) return [part];
+      return part.text
+        .split(mention.name)
+        .flatMap((piece, i) => (i === 0 ? [piece] : [mention.name, piece]))
+        .map((piece, i) => ({ text: piece, url: i % 2 === 1 ? mention.url : null }))
+        .filter((p) => p.text);
+    });
+  }
+  return parts;
 }

@@ -22,7 +22,11 @@ export function loadProjectPosts(): Promise<ProjectPost[]> {
   pending = base
     ? fetch(`${base}/api/public/project-posts`)
         .then((res) => (res.ok ? (res.json() as Promise<{ ok?: boolean; posts?: unknown }>) : null))
-        .then((body) => (body?.ok && Array.isArray(body.posts) ? body.posts.filter(isProjectPost) : []))
+        .then((body) =>
+          body?.ok && Array.isArray(body.posts)
+            ? body.posts.filter(isProjectPost).map((post) => ({ ...post, mentions: Array.isArray(post.mentions) ? post.mentions : [] }))
+            : [],
+        )
         .catch(() => [])
     : Promise.resolve([]);
   return pending;

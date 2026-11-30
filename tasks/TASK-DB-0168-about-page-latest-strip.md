@@ -15,11 +15,12 @@ Left alone: the portfolio, case studies, `/work`, `/lab`, `/research`, Community
 - Frontend `lib/projectPosts.ts`: one typed fetch per page load, empty on no API or any error.
 - `/blogs`: under All, "From the projects" rows after the blog's rows, same layout, project and type in the accent colour, opening in a new tab; the search covers them.
 - Narrow phones: the nav gap tightens under 400 px so Contact stays on screen with five links.
+- 2026-11-30, the command center's read API host was decided (`https://content.design-bakery.com`, no key, published posts and consented fields only): it is the default base now (`COMMAND_CENTER_API_URL=off` turns it off); `design-bakery`'s own command-center feed is read too; a failing host is asked again after a minute; `/blogs` project rows link the title, and the names in a summary link to the people and partners the post's `mentions` give.
 
 **Evidence (before merge).** `pnpm test:homepage-content` (new: about moved, nav link, route, strip after the portfolio) and new `pnpm test:project-posts` (reader and merge, in CI) pass; frontend typecheck, eslint, backend `tsc`, `vite build`, orphans and the CI test list pass locally. Screenshots at 1440x900 and 390x844 of `/`, `/about` and `/blogs`, with production's public API proxied and five real command-center draft rows (seed migrations 0005 to 0007) put through the reader locally, are in the session notes folder, not the repo.
 
 **Not done.**
-- Live posts: `COMMAND_CENTER_API_URL` (and `COMMAND_CENTER_SITE_URLS`) are unset until the command-center read API has an address; until then the strip and `/blogs` show the blog only. All 48 command-center posts are drafts.
+- Live posts: content.design-bakery.com did not resolve yet on 2026-11-30 and every command-center post is a draft, so the strip and `/blogs` show the blog only until both change. `COMMAND_CENTER_SITE_URLS` (where project cards link) waits on the project sites' addresses.
 - Approved partner profiles on `/about` or in Community: a nice-to-have, waiting on the owner.
 
 ### 2026-11-30 06:59:44 UTC — claude-opus-5.5

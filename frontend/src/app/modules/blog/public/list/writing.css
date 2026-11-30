@@ -200,3 +200,26 @@
     grid-row: auto;
   }
 }
+
+/* A project post's title is its link (the row holds other links: the names in its summary). */
+.writing-name-link {
+  color: var(--lab-paper);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.writing-name-link:hover {
+  color: var(--lab-accent);
+}
+
+.writing-mention {
+  color: var(--lab-paper);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--lab-paper) 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+.writing-mention:hover {
+  color: var(--lab-accent);
+  text-decoration-color: currentColor;
+}
