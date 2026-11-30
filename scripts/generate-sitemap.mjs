@@ -147,6 +147,8 @@ async function main() {
     '/',
     '/about',
     '/blogs',
+    '/events',
+    '/news',
     '/research',
     '/contact',
     ...readProjectPaths(),

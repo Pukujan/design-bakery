@@ -8,7 +8,7 @@ import {
   normalizeProjectPosts,
   parseSiteUrls,
 } from '../backend/src/commandCenter/projectPosts.ts';
-import { linkMentions, mergeFeed, projectPostToFeedItem } from '../frontend/src/app/lib/latestFeed.ts';
+import { linkMentions, mergeFeed, projectPostHref, projectPostToFeedItem, sectionOf } from '../frontend/src/app/lib/latestFeed.ts';
 
 // Unset: the command center's own read API, no key. `off` or a bad address: no config, empty list, no request.
 assert.equal(configFromEnv({}).baseUrl, 'https://content.design-bakery.com');
@@ -143,5 +143,36 @@ assert.deepEqual(
   ],
 );
 assert.deepEqual(linkMentions('plain', []), [{ text: 'plain', url: null }]);
+
+// Sections (TASK-DB-0170): events → Events; news, stories, updates and goals → News; articles → Writing; partner
+// cross-posts nowhere. The kind, slug, body, links and label pass through from the read API.
+assert.deepEqual(
+  ['event', 'news', 'story', 'update', 'goal', 'article', 'partner', 'other'].map(sectionOf),
+  ['events', 'news', 'news', 'news', 'news', 'writing', null, null],
+);
+const [article] = normalizeProjectPosts(
+  'design-bakery',
+  {
+    posts: [
+      {
+        id: 'a1', slug: 'why-octo', kind: 'article', label: 'Essay', title: 'Why Octo', summary: 's',
+        body: 'First paragraph.\n\n> A quote.', links: [{ label: 'Paper', url: 'https://example.org/p' }, { label: 'bad', url: '/x' }, { url: 'https://y' }],
+      },
+    ],
+  },
+  undefined,
+);
+assert.deepEqual(
+  [article.kind, article.type, article.slug, article.label, article.body, article.links, article.url],
+  ['article', 'Article', 'why-octo', 'Essay', 'First paragraph.\n\n> A quote.', [{ label: 'Paper', url: 'https://example.org/p' }], null],
+);
+assert.equal(normalizeProjectPosts('octo', { posts: [{ id: 1, title: 't', kind: 'news', slug: 'Bad Slug' }] })[0].slug, null);
+assert.equal(normalizeProjectPosts('octo', { posts: [{ id: 1, title: 't', kind: 'news' }] })[0].type, 'News');
+// A post with no page on its own site gets its page here; one with a site page links there; neither, no link.
+assert.equal(projectPostHref(article), '/posts/design-bakery/why-octo');
+assert.equal(projectPostHref({ url: 'https://octodb.design-bakery.com/latest/x', project: 'octo', slug: 'x' }), 'https://octodb.design-bakery.com/latest/x');
+assert.equal(projectPostHref({ url: null, project: 'owlswift', slug: null }), null);
+const articleCard = projectPostToFeedItem({ ...article, mentions: [] });
+assert.deepEqual([articleCard.href, articleCard.external], ['/posts/design-bakery/why-octo', false]);
 
 console.log('Project posts checks passed.');

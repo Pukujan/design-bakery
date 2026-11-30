@@ -17,13 +17,23 @@
 
 export type ProjectPost = {
   id: string;
+  /** The post's address part on its site (command-center migration 0008), or null. */
+  slug: string | null;
   project: string;
   projectName: string;
-  /** What the post is, as a word: Story, Event, Goal, Update, Partner. (A post's `label` means a prize, a time
-   * or a tag depending on the site, so it is not used as the type.) */
+  /** The command center's kind: event, news, article, story, goal, update, partner. Sections split on it. */
+  kind: string;
+  /** What the post is, as a word: Event, News, Article, Story, Goal, Update, Partner. (A post's `label` means a
+   * prize, a time or a tag depending on the site, so it is not used as the type.) */
   type: string;
   title: string;
   summary: string;
+  /** The long text, markdown; empty when the post has none. */
+  body: string;
+  /** The post's own links, shown as its sources on a post page. */
+  links: { label: string; url: string }[];
+  /** A real award or ranking, a time or a tag, depending on the site; shown beside an event. */
+  label: string;
   /** YYYY-MM-DD, or null when the post has no date. */
   date: string | null;
   datePrecision: 'day' | 'month' | 'year';
@@ -40,6 +50,9 @@ type RawPost = {
   kind?: unknown;
   title?: unknown;
   summary?: unknown;
+  body?: unknown;
+  links?: unknown;
+  label?: unknown;
   date?: unknown;
   date_precision?: unknown;
   image_url?: unknown;
@@ -73,6 +86,8 @@ const KIND_LABELS: Record<string, string> = {
   goal: 'Goal',
   update: 'Update',
   partner: 'Partner',
+  news: 'News',
+  article: 'Article',
 };
 
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
@@ -137,6 +152,14 @@ function normalizeMentions(raw: unknown, site: string | undefined): ProjectPost[
     .map((m) => ({ name: m.name, url: m.url ? mentionUrl(m.url, site) : null }));
 }
 
+/** Links with a label and an absolute http(s) address; anything else is dropped. */
+function normalizeLinks(raw: unknown): ProjectPost['links'] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((l) => ({ label: text((l as { label?: unknown })?.label), url: text((l as { url?: unknown })?.url) }))
+    .filter((l) => l.label && /^https?:\/\//.test(l.url));
+}
+
 /** One project's response → cards. Drops anything without an id or a title; never throws on odd input. */
 export function normalizeProjectPosts(project: string, body: unknown, site?: string): ProjectPost[] {
   const posts = (body as { posts?: unknown } | null)?.posts;
@@ -150,13 +173,19 @@ export function normalizeProjectPosts(project: string, body: unknown, site?: str
     const kind = text(raw.kind).toLowerCase();
     const date = text(raw.date);
     const precision = text(raw.date_precision);
+    const slug = text(raw.slug);
     out.push({
       id,
+      slug: /^[a-z0-9-]+$/.test(slug) ? slug : null,
       project,
       projectName: projectName(project),
+      kind: kind || 'post',
       type: KIND_LABELS[kind] ?? 'Post',
       title,
       summary: text(raw.summary),
+      body: text(raw.body),
+      links: normalizeLinks(raw.links),
+      label: text(raw.label),
       date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
       datePrecision: precision === 'month' || precision === 'year' ? precision : 'day',
       imageUrl: /^https?:\/\//.test(text(raw.image_url)) ? text(raw.image_url) : null,

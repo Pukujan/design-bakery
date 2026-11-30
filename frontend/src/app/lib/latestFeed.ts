@@ -6,11 +6,20 @@
 /** A post from another project, as GET /api/public/project-posts returns it. */
 export type ProjectPost = {
   id: string;
+  slug: string | null;
   project: string;
   projectName: string;
+  /** event, news, article, story, goal, update, partner */
+  kind: string;
   type: string;
   title: string;
   summary: string;
+  /** Markdown; empty when the post has none. */
+  body: string;
+  /** The post's own links: its sources on a post page. */
+  links: { label: string; url: string }[];
+  /** An award, a time or a tag, depending on the site. */
+  label: string;
   date: string | null;
   datePrecision: 'day' | 'month' | 'year';
   imageUrl: string | null;
@@ -73,7 +82,27 @@ export function blogToFeedItem(
   };
 }
 
+/** Which section of the site a command-center post belongs to: Events, News or Writing (articles). Partner posts
+ * ("built with" cross-posts) have no section. */
+export type PostSection = 'events' | 'news' | 'writing';
+
+export function sectionOf(kind: string): PostSection | null {
+  if (kind === 'event') return 'events';
+  if (kind === 'article') return 'writing';
+  if (kind === 'news' || kind === 'story' || kind === 'update' || kind === 'goal') return 'news';
+  return null;
+}
+
+/** A post's address: its page on its own project's site, else its page here (/posts/<project>/<slug>), else none. */
+export function projectPostHref(post: Pick<ProjectPost, 'url' | 'project' | 'slug'>): string | null {
+  if (post.url) return post.url;
+  return post.slug ? `/posts/${post.project}/${post.slug}` : null;
+}
+
+export const isExternalHref = (href: string) => /^https?:\/\//.test(href);
+
 export function projectPostToFeedItem(post: ProjectPost): FeedItem {
+  const href = projectPostHref(post);
   return {
     key: `project-${post.project}-${post.id}`,
     tag: post.projectName,
@@ -81,8 +110,8 @@ export function projectPostToFeedItem(post: ProjectPost): FeedItem {
     title: post.title,
     summary: post.summary,
     imageUrl: post.imageUrl,
-    href: post.url,
-    external: Boolean(post.url),
+    href,
+    external: Boolean(href && isExternalHref(href)),
     at: timeOf(post.date),
     project: post.project,
   };

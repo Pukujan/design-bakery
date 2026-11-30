@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getAuthApiBaseUrl } from './adminToken';
-import type { ProjectPost } from './latestFeed';
+import { sectionOf, type PostSection, type ProjectPost } from './latestFeed';
 
 export type { ProjectPost };
 
@@ -16,6 +16,19 @@ function isProjectPost(value: unknown): value is ProjectPost {
   return Boolean(post && typeof post.id === 'string' && typeof post.title === 'string' && typeof post.project === 'string');
 }
 
+/** Fields an older API did not send get their empty value, so pages never read undefined. */
+function withDefaults(post: ProjectPost): ProjectPost {
+  return {
+    ...post,
+    slug: post.slug ?? null,
+    kind: post.kind ?? 'post',
+    body: post.body ?? '',
+    label: post.label ?? '',
+    links: Array.isArray(post.links) ? post.links : [],
+    mentions: Array.isArray(post.mentions) ? post.mentions : [],
+  };
+}
+
 export function loadProjectPosts(): Promise<ProjectPost[]> {
   if (pending) return pending;
   const base = getAuthApiBaseUrl();
@@ -24,7 +37,7 @@ export function loadProjectPosts(): Promise<ProjectPost[]> {
         .then((res) => (res.ok ? (res.json() as Promise<{ ok?: boolean; posts?: unknown }>) : null))
         .then((body) =>
           body?.ok && Array.isArray(body.posts)
-            ? body.posts.filter(isProjectPost).map((post) => ({ ...post, mentions: Array.isArray(post.mentions) ? post.mentions : [] }))
+            ? body.posts.filter(isProjectPost).map(withDefaults)
             : [],
         )
         .catch(() => [])
@@ -44,4 +57,11 @@ export function useProjectPosts(): { posts: ProjectPost[]; isLoading: boolean } 
     };
   }, []);
   return state;
+}
+
+/** The posts of one section (Events, News, or the articles in Writing), newest first as the API sends them. */
+export function useSectionPosts(section: PostSection): { posts: ProjectPost[]; isLoading: boolean } {
+  const { posts, isLoading } = useProjectPosts();
+  const inSection = useMemo(() => posts.filter((post) => sectionOf(post.kind) === section), [posts, section]);
+  return { posts: inSection, isLoading };
 }

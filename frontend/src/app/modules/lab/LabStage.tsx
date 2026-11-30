@@ -13,19 +13,19 @@ import './lab.css';
 /** Each part of the site has its own body in the sky: the black hole on /lab and /work, the pulsar on /contact, the red supergiant on /blogs and the star system on /research. */
 function backdropFor(pathname: string): BackdropVariant {
   if (pathname.startsWith('/contact')) return 'pulsar';
-  if (pathname.startsWith('/blogs')) return 'giant';
+  if (pathname.startsWith('/blogs') || pathname.startsWith('/events') || pathname.startsWith('/news') || pathname.startsWith('/posts')) return 'giant';
   if (pathname.startsWith('/research')) return 'system';
   return 'hole';
 }
 
 /** An article or paper: the text needs the whole width, so the body moves to the corner. */
 function isReadingPage(pathname: string): boolean {
-  return /^\/(research\/(papers|sources)|blogs)\/[^/]+/.test(pathname);
+  return /^\/(research\/(papers|sources)|blogs|posts)\/[^/]+/.test(pathname);
 }
 
 /** The writing and research lists keep their flowing text, round a smaller body. */
 function isListPage(pathname: string): boolean {
-  return /^\/(blogs|research)\/?$/.test(pathname);
+  return /^\/(blogs|research|events|news)\/?$/.test(pathname);
 }
 
 const EASE = [0.2, 0.7, 0.1, 1] as const;

@@ -295,6 +295,16 @@ assert.ok(!labHomeSource.includes('<LabAbout'), 'the homepage no longer shows th
 assert.ok(aboutPageSource.includes('<LabAbout'), '/about shows the about section');
 assert.match(appSource, /path="\/about" element=\{<AboutPage \/>\}/, '/about is routed inside the lab stage');
 assert.match(labHeaderSource, /<Link to="\/about">About<\/Link>/, 'the nav links /about');
+// Events and News (TASK-DB-0170): in the nav, routed in the stage, and linked from the Latest strip.
+for (const [path, label] of [['/events', 'Events'], ['/news', 'News']]) {
+  assert.ok(labHeaderSource.includes(`<Link to="${path}">${label}</Link>`), `the nav links ${path}`);
+  assert.ok(appSource.includes(`path="${path}"`), `${path} is routed`);
+}
+assert.ok(appSource.includes('path="/posts/:project/:slug"'), 'command-center posts without a site page have a page here');
+const latestSource = await readFile(new URL('./frontend/src/app/modules/lab/LabLatest.tsx', root), 'utf8');
+for (const path of ['/events', '/news', '/blogs']) {
+  assert.ok(latestSource.includes(`pathTo('${path}')`), `the Latest strip links ${path}`);
+}
 const order = ['<LabWork />', '<LabExperience />', '<LabLatest />'].map((tag) => labHomeSource.indexOf(tag));
 assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2], 'the latest strip comes after the portfolio');
 

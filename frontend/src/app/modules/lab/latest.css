@@ -20,6 +20,17 @@
   max-width: 20ch;
 }
 
+.latest-links {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.latest-links a:not(.latest-explore):hover {
+  color: var(--lab-accent);
+}
+
 .latest-explore {
   flex: none;
   padding: 0.8rem 1.2rem;

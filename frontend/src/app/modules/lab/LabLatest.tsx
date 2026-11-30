@@ -84,9 +84,13 @@ export function LabLatest() {
             Notes from the studio and the projects.
           </h2>
         </div>
-        <Link to={pathTo('/blogs')} className="latest-explore lab-mono">
-          Explore
-        </Link>
+        <nav className="latest-links lab-mono" aria-label="Latest">
+          <Link to={pathTo('/events')}>Events</Link>
+          <Link to={pathTo('/news')}>News</Link>
+          <Link to={pathTo('/blogs')} className="latest-explore">
+            Explore
+          </Link>
+        </nav>
       </header>
       <ol className="latest-grid" role="list">
         {items.map((item, index) => (

@@ -21,6 +21,11 @@ const LabStageLazy = lazyPage(async () => (await import('./modules/lab/LabStage'
 const ConsultPageLazy = lazyPage(async () => (await import('./modules/consult/ConsultPage')).ConsultPage);
 const WorkPage = lazyPage(async () => (await import('./modules/work/WorkPage')).WorkPage);
 const AboutPage = lazyPage(async () => (await import('./modules/lab/LabAboutPage')).LabAboutPage);
+const EventsPage = lazyPage(async () => (await import('./modules/blog/public/list/SectionPage')).EventsPage);
+const NewsPage = lazyPage(async () => (await import('./modules/blog/public/list/SectionPage')).NewsPage);
+const ProjectPostPage = lazyPage(
+  async () => (await import('./modules/blog/public/detail/ProjectPostPage')).ProjectPostPage,
+);
 const LabHomePage = lazyPage(
   async () => (await import('./modules/lab/LabHome')).LabHome,
 );
@@ -111,6 +116,9 @@ function publicRoutes(): ReactElement[] {
       <Route path="/contact" element={<ConsultPageLazy />} />
       <Route path="/blogs" element={<BlogListPage />} />
       <Route path="/blogs/:blogId" element={<BlogPostPage />} />
+      <Route path="/events" element={<EventsPage />} />
+      <Route path="/news" element={<NewsPage />} />
+      <Route path="/posts/:project/:slug" element={<ProjectPostPage />} />
       <Route path="/research" element={<ResearchListPage />} />
       <Route path="/research/papers/:paperId" element={<ResearchPaperPage />} />
       <Route path="/research/sources/:sourceId" element={<ResearchSourcePage />} />
