@@ -88,3 +88,26 @@ Blocked/uncertain:
 
 Next:
 - Build the story direction the owner picks; then merge PR #273 on their yes and check /journal on www.
+
+### 2026-11-30 15:17:54 UTC — claude-opus-5.5
+
+<!-- continuity:checkpoint {"agent":"claude-opus-5.5","blocked":["Live posts don't use the conventions yet (the command-center session is rewriting them); the owner sees the screenshots before merge."],"changed":["journal/story (EventStory, ArticleStory, NewsStory, StoryParts, story.css), JournalBlocks, JournalPostPage, journalBody, projectPosts reader, tests, routes doc, task file"],"completed":["Story layouts by kind: event from the owner-picked GISMO mock, article from the board's article page, news from the fact sheet; card block, accent words, venue and mention roles"],"decisions":["no new decisions"],"evidence":["test:project-posts, test:homepage-content, typecheck, eslint, orphans pass; check-bloat clean; screenshots at 1440 and 390 px against live content.design-bakery.com plus a layout preview of the mock's own content in the conventions."],"evidence_class":"observed","next_action":"Owner looks at the story screenshots; on their yes merge PR #273 and check a story on www at both widths.","protocol_version":"0.1.0-draft","schema":"project-continuity.checkpoint.v1","task_id":"DB-0170","timestamp":"2026-11-30T15:17:54Z"} -->
+<!-- continuity:checkpoint-operation {"payload_sha256":"cf767d69ace05e1523e77c1b3a668261f59943d9555a6274c7bf7a611a8103af","request_id":"48b2b84516d84a73b904cc8d05a1eb97","schema":"project-continuity.checkpoint-operation.v1","task_id":"DB-0170"} -->
+
+Completed:
+- Story layouts by kind: event from the owner-picked GISMO mock, article from the board's article page, news from the fact sheet; card block, accent words, venue and mention roles
+
+Evidence:
+- test:project-posts, test:homepage-content, typecheck, eslint, orphans pass; check-bloat clean; screenshots at 1440 and 390 px against live content.design-bakery.com plus a layout preview of the mock's own content in the conventions.
+
+Decisions:
+- no new decisions
+
+Changed:
+- journal/story (EventStory, ArticleStory, NewsStory, StoryParts, story.css), JournalBlocks, JournalPostPage, journalBody, projectPosts reader, tests, routes doc, task file
+
+Blocked/uncertain:
+- Live posts don't use the conventions yet (the command-center session is rewriting them); the owner sees the screenshots before merge.
+
+Next:
+- Owner looks at the story screenshots; on their yes merge PR #273 and check a story on www at both widths.
