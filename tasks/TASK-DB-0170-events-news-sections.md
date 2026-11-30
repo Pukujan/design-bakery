@@ -136,3 +136,26 @@ Blocked/uncertain:
 
 Next:
 - Owner looks at the story screenshots; on their yes merge PR #273 and check a story on www at both widths.
+
+### 2026-11-30 15:24:18 UTC — claude-opus-5.5
+
+<!-- continuity:checkpoint {"agent":"claude-opus-5.5","blocked":["Owner's look at the story screenshots; the top bar font and the quote name are with the owner."],"changed":["journalBody, JournalBlocks, journal.css, projectPosts reader and types, NewsStory, tests, task file"],"completed":["Dropped the venue field, mention role and organisation, and the :::card block, per the owner's correction"],"decisions":["no new decisions"],"evidence":["backend tsc, frontend typecheck, eslint, test:project-posts, test:homepage-content, orphans pass."],"evidence_class":"observed","next_action":"On the owner's yes merge PR #273 and check a story on www at both widths.","protocol_version":"0.1.0-draft","schema":"project-continuity.checkpoint.v1","task_id":"DB-0170","timestamp":"2026-11-30T15:24:18Z"} -->
+<!-- continuity:checkpoint-operation {"payload_sha256":"9f58405bcff6de2822a54f850d73b043feba8a68db2ebc746b0d99b35a869585","request_id":"be2931ae329646c296e73a672d5dde56","schema":"project-continuity.checkpoint-operation.v1","task_id":"DB-0170"} -->
+
+Completed:
+- Dropped the venue field, mention role and organisation, and the :::card block, per the owner's correction
+
+Evidence:
+- backend tsc, frontend typecheck, eslint, test:project-posts, test:homepage-content, orphans pass.
+
+Decisions:
+- no new decisions
+
+Changed:
+- journalBody, JournalBlocks, journal.css, projectPosts reader and types, NewsStory, tests, task file
+
+Blocked/uncertain:
+- Owner's look at the story screenshots; the top bar font and the quote name are with the owner.
+
+Next:
+- On the owner's yes merge PR #273 and check a story on www at both widths.
