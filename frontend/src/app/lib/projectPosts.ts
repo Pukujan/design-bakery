@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getAuthApiBaseUrl } from './adminToken';
-import { sectionOf, type PostSection, type ProjectPost } from './latestFeed';
+import type { ProjectPost } from './latestFeed';
 
 export type { ProjectPost };
 
@@ -57,11 +57,4 @@ export function useProjectPosts(): { posts: ProjectPost[]; isLoading: boolean } 
     };
   }, []);
   return state;
-}
-
-/** The posts of one part of the Journal (Events, News or Articles), newest first as the API sends them. */
-export function useSectionPosts(section: PostSection): { posts: ProjectPost[]; isLoading: boolean } {
-  const { posts, isLoading } = useProjectPosts();
-  const inSection = useMemo(() => posts.filter((post) => sectionOf(post.kind) === section), [posts, section]);
-  return { posts: inSection, isLoading };
 }

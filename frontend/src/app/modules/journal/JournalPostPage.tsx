@@ -19,7 +19,7 @@ export function JournalPostPage() {
   const { posts, isLoading } = useProjectPosts();
   const post = posts.find((p) => p.project === project && p.slug === slug);
   const part = post ? sectionOf(post.kind) : null;
-  const back = part ? `/journal#${part}` : '/journal';
+  const back = part ? `/journal?tab=${part}` : '/journal';
 
   if (!post) {
     return (
