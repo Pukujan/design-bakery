@@ -86,14 +86,17 @@ export function blogToFeedItem(
   };
 }
 
-/** Which part of the Journal a command-center post belongs to: Events, News or Articles. Partner posts ("built
- * with" cross-posts) have none. The owner's own blog (Writing) is separate and never holds these. */
+/**
+ * Which part of the Journal a command-center post belongs to: events to Events, news to News, articles and stories to
+ * Articles. Goals, updates and partner posts are in no tab (owner, via the command-center session, 2026-11-30). The
+ * owner's own blog (Writing) is separate and never holds these.
+ */
 export type PostSection = 'events' | 'news' | 'articles';
 
 export function sectionOf(kind: string): PostSection | null {
   if (kind === 'event') return 'events';
-  if (kind === 'article') return 'articles';
-  if (kind === 'news' || kind === 'story' || kind === 'update' || kind === 'goal') return 'news';
+  if (kind === 'news') return 'news';
+  if (kind === 'article' || kind === 'story') return 'articles';
   return null;
 }
 

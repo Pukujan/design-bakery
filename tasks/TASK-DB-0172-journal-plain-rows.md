@@ -4,6 +4,8 @@
 
 **Done.** `JournalRow` is a plain date ("Jan 27", day-precise posts only) and the title, the whole row a link; `JournalPage` groups each tab under plain month headings ("January 2027", undated posts last under "Not dated") and drops the tab counts. `shortDate` and `groupByMonth` in `frontend/src/app/lib/latestFeed.ts`. The unused summary-with-linked-names pieces (`MentionText`, `linkMentions`) and their writing.css rules are gone.
 
+- Fixes from the command-center session's review: titles are plain text (FlowText pushed a title near the backdrop body out of the title column), and the tabs hold only their kind: `event` → Events, `news` → News, `article` and `story` → Articles; goals, updates and partner posts are in no tab and not in the homepage Latest strip. A story opens in the article layout. Live counts: Events 65, News 10, Articles 10.
+
 **Evidence (before merge).** `test:project-posts` (short date, month groups), `test:homepage-content` (no mono in the Journal list), backend tsc, typecheck, eslint, orphans pass; check-bloat clean. Before and after screenshots of the Events, News and Articles tabs at 1440 and 390 px against the live read API, in the session notes folder `journal-plain-rows/`.
 
 **Not done.** Merge waits for the owner. The site-wide top bar and the homepage Latest strip's tag and type lines still use the mono style (not Journal lists).

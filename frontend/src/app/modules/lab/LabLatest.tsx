@@ -5,7 +5,7 @@ import { useBlogCategories, useBlogData } from '@/modules/blog/data/blogData';
 import { resolveBlogCategoryId } from '@/modules/blog/lib/blogCategoryNav';
 import { usePortfolio } from '@/portfolios/PortfolioContext';
 import { useProjectPosts } from '../../lib/projectPosts';
-import { blogToFeedItem, mergeFeed, projectPostToFeedItem, type FeedItem } from '../../lib/latestFeed';
+import { blogToFeedItem, mergeFeed, projectPostToFeedItem, sectionOf, type FeedItem } from '../../lib/latestFeed';
 import './latest.css';
 
 const EASE = [0.2, 0.7, 0.1, 1] as const;
@@ -69,7 +69,7 @@ export function LabLatest() {
     };
     return mergeFeed(
       blogs.map((blog) => blogToFeedItem(blog, label, (id) => pathTo(`/blogs/${id}`))),
-      posts.map(projectPostToFeedItem),
+      posts.filter((post) => sectionOf(post.kind)).map(projectPostToFeedItem),
     );
   }, [blogs, categories, posts, pathTo]);
 

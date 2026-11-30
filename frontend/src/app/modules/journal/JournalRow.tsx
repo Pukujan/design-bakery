@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { FlowText } from '@/modules/lab/FlowText';
 import { isExternalHref, projectPostHref, shortDate, type ProjectPost } from '@/lib/latestFeed';
 
 /** A post's link: in-site for its page here, a new tab for its page on the project's own site. */
@@ -22,12 +21,11 @@ export function PostLink({ href, className, children }: { href: string; classNam
 export function JournalRow({ post }: { post: ProjectPost }) {
   const href = projectPostHref(post);
   const plain = post.title.replace(/\*([^*]+)\*/g, '$1');
+  // Plain text, not FlowText: a title flowing round the backdrop would start out of the title column.
   const inner = (
     <>
       <span className="journal-row-date">{shortDate(post)}</span>
-      <FlowText as="span" className="journal-row-title" text={plain}>
-        {plain}
-      </FlowText>
+      <span className="journal-row-title">{plain}</span>
     </>
   );
   return href ? (

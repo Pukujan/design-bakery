@@ -134,11 +134,11 @@ assert.equal(projects[0].external, true);
 
 
 
-// The Journal's parts (TASK-DB-0170): events → Events; news, stories, updates and goals → News; articles →
-// Articles; partner cross-posts nowhere. Writing (the owner's blog) never holds these. The kind, slug, body, links and label pass through from the read API.
+// The Journal's tabs (TASK-DB-0170, 0172): events → Events; news → News; articles and stories → Articles; goals,
+// updates and partner cross-posts nowhere. Writing (the owner's blog) never holds these. The kind, slug, body, links and label pass through from the read API.
 assert.deepEqual(
   ['event', 'news', 'story', 'update', 'goal', 'article', 'partner', 'other'].map(sectionOf),
-  ['events', 'news', 'news', 'news', 'news', 'articles', null, null],
+  ['events', 'news', 'articles', null, null, 'articles', null, null],
 );
 const [article] = normalizeProjectPosts(
   'design-bakery',
