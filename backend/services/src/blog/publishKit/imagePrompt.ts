@@ -4,41 +4,36 @@ import type { LayoutVariant, TemplateFamily } from './templateSelection.js';
 import type { VisualStylePreset } from './types.js';
 
 /**
- * Bump on every hero art-direction change (tagged in prompts + imagePrompt.history.md).
+ * Bump on every hero art-direction change (tagged in prompts + imagePrompt.history.md). The hero cache is keyed by
+ * this version, so a bump never reuses art made under an older direction.
  */
-export const HERO_IMAGE_PROMPT_VERSION = '0.3';
+export const HERO_IMAGE_PROMPT_VERSION = '0.4';
 
+/**
+ * Design Bakery's palette (command-center brands/design-bakery): ink ground, paper highlights, one lime accent.
+ * Covers use it whatever the post's category colour is, so every card sits on the site's dark stage.
+ */
+const BRAND_INK = '#0b0b0a';
+const BRAND_PAPER = '#f2efe8';
+const BRAND_LIME = '#c6f432';
+
+/** Real technology subjects per template family: hardware and places, never people. */
 const FAMILY_SCENE: Record<TemplateFamily, string> = {
   editorial:
-    'cozy creative workspace with a friendly vector character at a laptop, notebooks and plants, warm inviting mood',
+    'a dark studio desk at night: an open laptop with its screen turned away from the camera, a mechanical keyboard and a notebook, lit by one low side light',
   diagram:
-    'playful technical scene with line-art flowcharts, connected nodes, and a small cartoon guide character pointing at ideas',
+    'an extreme close-up of a circuit board: traces, solder points and chips, with shallow depth of field and one glowing status LED',
   nodes:
-    'whimsical AI lab with soft glowing nodes, dotted connections, and approachable cartoon characters exploring together',
+    'the aisle of a dark data centre: server racks with small green and white status lights fading into the dark, bundled fibre-optic cables',
   grid:
-    'orderly systems collage with modular blocks, grid lines, and cheerful flat icons with one mascot character',
-};
-
-const LAYOUT_COMPOSITION: Record<LayoutVariant, string> = {
-  a: 'Composition variant A: decorative art on the right, clear negative space bottom-left for title overlay.',
-  b: 'Composition variant B: decorative art on the left, clear negative space bottom-right for title overlay.',
-  c: 'Composition variant C: wide top band of decor, subject lower-center, bottom third open for text.',
-  d: 'Composition variant D: diagonal flow, corner accent cluster opposite the text-safe zone.',
-  e: 'Composition variant E: art weighted top-right, title zone lower-left third.',
-  f: 'Composition variant F: centered hero subject, title band across lower center.',
-  g: 'Composition variant G: minimal upper art, large bottom text band.',
-  h: 'Composition variant H: art along bottom edge, text stacked upper-left.',
-  i: 'Composition variant I: vertical accent stripe left, open center-right for text.',
-  j: 'Composition variant J: symmetric balance, text centered bottom.',
-  k: 'Composition variant K: bold corner burst opposite text, high contrast zones.',
-  l: 'Composition variant L: scattered small motifs, generous middle text gutter.',
+    'a top-down view of modular hardware laid out in an ordered grid: server blades, network switches and cable looms on a matte black surface',
 };
 
 const STYLE_HINT: Record<VisualStylePreset, string> = {
-  auto: 'balanced flat vector illustration with gentle gradients',
-  minimal: 'extra whitespace, thin line art, few colors, one small character',
-  bold: 'strong shapes, saturated accent blocks, confident cartoon silhouettes',
-  line_art: 'primarily monochrome line art with spot color accents and simple character outlines',
+  auto: 'Balanced exposure, calm and precise.',
+  minimal: 'Very sparse frame: one object, lots of dark empty space.',
+  bold: 'Strong contrast and a closer crop, the lime accent a little brighter.',
+  line_art: 'Graphic and geometric: hard edges, parallel lines and repeated shapes in the hardware.',
 };
 
 export function buildHeroImagePrompt(params: {
@@ -54,27 +49,17 @@ export function buildHeroImagePrompt(params: {
 }): string {
   const label = resolveCategoryLabel(params.category, params.categoryLabel);
   const topic = stripMarkdownForCard(params.title);
-  const scene = FAMILY_SCENE[params.family];
-  const style = STYLE_HINT[params.stylePreset ?? 'auto'];
-  const layoutHint = params.layout ? LAYOUT_COMPOSITION[params.layout] : '';
   const tagHint = params.tags.slice(0, 3).join(', ');
 
   return [
     `[hero prompt v${HERO_IMAGE_PROMPT_VERSION}]`,
-    'Friendly blog hero illustration: modern flat vector / cartoon style, welcoming and human.',
-    'Include one or two simple vector cartoon characters (diverse, approachable, expressive but not childish).',
-    'Add decorative line art, icons, and light graphic shapes that support the topic (not clutter).',
-    style,
-    layoutHint,
-    `Topic: ${topic}. Category: ${label}.`,
-    tagHint ? `Themes: ${tagHint}.` : '',
-    `Color palette anchored on ${params.accentColor}, soft harmonious gradients.`,
-    scene,
-    'Square 1:1 composition: subject centered with safe margins so the same art can crop to wide cover and OG formats.',
-    'Clear negative space in the bottom third for title text overlay on every crop.',
-    'No text, no letters, no words, no logos, no watermarks, no UI screenshots.',
-    'Not photorealistic, not stock photography, not scary or uncanny, not hyper-3D.',
-  ]
-    .filter(Boolean)
-    .join(' ');
+    'A realistic photograph, editorial technology still life, as if shot by a photographer on a 35 mm lens with natural film grain.',
+    `Subject: ${FAMILY_SCENE[params.family]}. Choose details that quietly suggest the topic "${topic}" (${label}${tagHint ? `; ${tagHint}` : ''}) without showing any words.`,
+    `Low-key lighting on a near-black ground (${BRAND_INK}), warm off-white highlights (${BRAND_PAPER}) and at most one small lime-green accent light (${BRAND_LIME}). Mostly dark, deep shadows, no bright backgrounds, no pastel colours.`,
+    STYLE_HINT[params.stylePreset ?? 'auto'],
+    'Square 1:1 composition with the subject centred and safe margins, so the same photo crops to 3:2 and 1.91:1.',
+    'No people: no faces, hands, bodies, silhouettes, figures or characters.',
+    'No text of any kind: no letters, numbers, words, readable screens, code, logos, labels or watermarks.',
+    'Not an illustration, not a cartoon, not vector art, not a 3D render, not a collage.',
+  ].join(' ');
 }

@@ -4,7 +4,7 @@
 |-------|-------|
 | **Document date** | 2026-05-22 |
 | **Created** | 2026-05-22 |
-| **Last updated** | 2026-10-07 (social-meta crawler pointers moved to the API container) |
+| **Last updated** | 2026-11-30 (brand photo covers, hero prompt v0.4) |
 
 **Branch:** `test/blog-publish-kit` (not on `main` until reviewed).
 
@@ -24,6 +24,7 @@
 | 2026-05-25 | **Font diagnostics** — `fontDiagnostics.ts` logs `[publish-kit:fonts]` (fc-match, font files, SVG probe); `pnpm run test:publish-kit-fonts`; Railway `PUBLISH_KIT_FONT_DEBUG=1` |
 | 2026-05-25 | **Admin blog list** — `listBlogPosts({ includeContent: true })` for `/api/content/blogs`; public list stays without body |
 | 2026-10-06 | **Image bytes** — `commit_visual` uploads through Octo's file API. Stored URLs are `https://files.design-bakery.com/<fileId>`. The workspace key needs the `delete` scope before those objects can be removed. |
+| 2026-11-30 | **Brand covers (hero prompt v0.4, TASK-DB-0169)** — covers are realistic dark technology photos in the brand palette (ink, paper, one lime light), no people, no text; the admin's default Cover art is "Photo, no text" (`visualMode: 'ai'`). Existing posts are redone with `backend/services/scripts/rebrand-covers.mjs` inside the API container (dry run by default, `--write` saves and logs the old URLs). `pnpm test:cover-prompt` checks the prompt rules. |
 | 2026-10-07 | **Social crawlers moved** — the Vercel Edge `middleware.ts` was replaced by the `ogPreview` router in the `api` container (`backend/src/api/ogPreview.ts`, `backend/src/og/`). The OG meta builders themselves are unchanged. See [agent-devlog-og-previews.md](agent-devlog-og-previews.md). |
 | 2026-05-23 | **Railway fonts** — `nixpacks.toml` `aptPkgs = ["fonts-dejavu-core"]` (not nix `dejavu_fonts` — breaks Railway build); system **DejaVu Sans** when `fc-list` finds it; bundled Inter on macOS |
 | 2026-05-25 | **Hero cache** — text-free 1:1 PNG in Supabase + `publish_kit_hero_cache` table; slug match before overlay; skips OpenRouter on hit |

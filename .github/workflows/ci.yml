@@ -69,6 +69,9 @@ jobs:
       - name: Check the command-center project posts (reader and homepage strip)
         run: pnpm test:project-posts
 
+      - name: Check the blog cover prompt (dark technology photo, no people, no text)
+        run: pnpm test:cover-prompt
+
       - name: Check the copilot's tools (booking slots, list stepping, tour)
         run: pnpm test:copilot-tools
 
