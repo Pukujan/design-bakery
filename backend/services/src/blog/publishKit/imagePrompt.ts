@@ -46,6 +46,11 @@ export function buildHeroImagePrompt(params: {
   family: TemplateFamily;
   layout?: LayoutVariant;
   stylePreset?: VisualStylePreset;
+  /**
+   * The subject and composition for this one picture (Journal covers, TASK-DB-0173): replaces the family's scene so a
+   * set of covers gets a different subject and angle each, not one desk forty times.
+   */
+  scene?: string;
 }): string {
   const label = resolveCategoryLabel(params.category, params.categoryLabel);
   const topic = stripMarkdownForCard(params.title);
@@ -54,7 +59,9 @@ export function buildHeroImagePrompt(params: {
   return [
     `[hero prompt v${HERO_IMAGE_PROMPT_VERSION}]`,
     'A realistic photograph, editorial technology still life, as if shot by a photographer on a 35 mm lens with natural film grain.',
-    `Subject: ${FAMILY_SCENE[params.family]}. Choose details that quietly suggest the topic "${topic}" (${label}${tagHint ? `; ${tagHint}` : ''}) without showing any words.`,
+    params.scene
+      ? `Subject: ${params.scene}. It stands for "${topic}" without showing any words.`
+      : `Subject: ${FAMILY_SCENE[params.family]}. Choose details that quietly suggest the topic "${topic}" (${label}${tagHint ? `; ${tagHint}` : ''}) without showing any words.`,
     `Low-key lighting on a near-black ground (${BRAND_INK}), warm off-white highlights (${BRAND_PAPER}) and at most one small lime-green accent light (${BRAND_LIME}). Mostly dark, deep shadows, no bright backgrounds, no pastel colours.`,
     STYLE_HINT[params.stylePreset ?? 'auto'],
     'Square 1:1 composition with the subject centred and safe margins, so the same photo crops to 3:2 and 1.91:1.',

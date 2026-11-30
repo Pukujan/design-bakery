@@ -10,6 +10,8 @@
 - `backend/services/scripts/rebrand-covers.mjs`: redoes existing covers through the kit's own render and commit path, inside the API container. Dry run by default (PNGs to `/tmp/rebrand-covers`), `--write` uploads, saves and logs the old URLs for rollback; never saves a template fallback.
 - `pnpm test:cover-prompt` in CI.
 
+- 2026-11-30, rebased on main after #271 to #275. The owner, on the live Journal ("looks exactly like old blog section instead of having a lot of images"), said "Yes, generate covers" (relayed by the command-center session): `scene` in the hero prompt, and `scripts/journal-covers.mjs` for the 42 Design Bakery command-center posts without an image (scenes in the session notes folder, `journal-cover-scenes.json`, one subject and angle per post). Octo-workspace posts: the script writes a `{ post id: url }` map; the command center sets image_url.
+
 **Not done (needs the owner's go in the session).** Run it on the VPS after deploy: one dry-run cover, checked against the brand sheet and in the strip at phone and desktop width; then `--id <n> --write` for that one; then `--all --write`; then screenshots of the Latest strip and `/blogs`.
 
 ### 2026-11-30 11:28:33 UTC — claude-opus-5.5

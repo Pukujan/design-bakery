@@ -29,6 +29,16 @@ for (const family of ['editorial', 'diagram', 'nodes', 'grid']) {
   }
 }
 
+// A per-post scene (Journal covers) replaces the family scene and keeps every rule.
+const scened = buildHeroImagePrompt({
+  title: 'Postgres Summit US 2026', excerpt: '', category: 'event', tags: [], accentColor: '#fff', family: 'editorial',
+  scene: 'an open server chassis seen from directly above, drives and memory in rows',
+});
+assert.match(scened, /open server chassis seen from directly above/);
+assert.ok(!/dark studio desk at night/.test(scened), 'the family scene is replaced');
+assert.match(scened, /No people/);
+assert.match(scened, /No text of any kind/);
+
 const kitTypes = await readFile(new URL('../frontend/src/app/modules/blog/studio/types.ts', import.meta.url), 'utf8');
 assert.match(kitTypes, /visualMode: 'ai'/, "the admin's default cover is the photo with no title drawn on it");
 
