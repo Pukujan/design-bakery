@@ -21,3 +21,26 @@ Left alone: the portfolio, case studies, `/work`, `/lab`, `/research`, Community
 **Not done.**
 - Live posts: `COMMAND_CENTER_API_URL` (and `COMMAND_CENTER_SITE_URLS`) are unset until the command-center read API has an address; until then the strip and `/blogs` show the blog only. All 48 command-center posts are drafts.
 - Approved partner profiles on `/about` or in Community: a nice-to-have, waiting on the owner.
+
+### 2026-11-30 06:59:44 UTC — claude-opus-5.5
+
+<!-- continuity:checkpoint {"agent":"claude-opus-5.5","blocked":["Live project posts wait on a command-center read API address (COMMAND_CENTER_API_URL, COMMAND_CENTER_SITE_URLS in deploy/vps/.env.api); all command-center posts are drafts."],"changed":["frontend lab and blog pages, backend/src/commandCenter, publicContent route, copilot /about paths, tests, env and route docs"],"completed":["/about page with the about text off the homepage and About in the nav; Latest strip after the portfolio mixing blog and command-center project posts; project posts on /blogs; server-side reader at /api/public/project-posts (commit 528cb1b, PR #271)"],"decisions":["no new decisions"],"evidence":["Local: test:homepage-content, new test:project-posts, frontend typecheck, eslint, backend tsc, vite build, orphans and the CI test list pass; desktop and phone screenshots of /, /about, /blogs taken. CI on PR #271 running at checkpoint time."],"evidence_class":"observed","next_action":"Owner reviews the screenshots and merges PR #271 once checks pass; then set the command-center env on the VPS when its read API has an address.","protocol_version":"0.1.0-draft","schema":"project-continuity.checkpoint.v1","task_id":"DB-0168","timestamp":"2026-11-30T06:59:44Z"} -->
+<!-- continuity:checkpoint-operation {"payload_sha256":"e798834d2e72bf170a637b1d8aafe9105a7ba0ede302798d1f557323689c0969","request_id":"aa023ebf850d423c8d930b5e1531bfa7","schema":"project-continuity.checkpoint-operation.v1","task_id":"DB-0168"} -->
+
+Completed:
+- /about page with the about text off the homepage and About in the nav; Latest strip after the portfolio mixing blog and command-center project posts; project posts on /blogs; server-side reader at /api/public/project-posts (commit 528cb1b, PR #271)
+
+Evidence:
+- Local: test:homepage-content, new test:project-posts, frontend typecheck, eslint, backend tsc, vite build, orphans and the CI test list pass; desktop and phone screenshots of /, /about, /blogs taken. CI on PR #271 running at checkpoint time.
+
+Decisions:
+- no new decisions
+
+Changed:
+- frontend lab and blog pages, backend/src/commandCenter, publicContent route, copilot /about paths, tests, env and route docs
+
+Blocked/uncertain:
+- Live project posts wait on a command-center read API address (COMMAND_CENTER_API_URL, COMMAND_CENTER_SITE_URLS in deploy/vps/.env.api); all command-center posts are drafts.
+
+Next:
+- Owner reviews the screenshots and merges PR #271 once checks pass; then set the command-center env on the VPS when its read API has an address.
