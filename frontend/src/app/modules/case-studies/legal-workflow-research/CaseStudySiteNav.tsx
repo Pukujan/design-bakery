@@ -7,7 +7,7 @@ const TOP_NAV = [
   { href: '/', label: 'Home' },
   { href: '/blogs', label: 'Blogs' },
   { href: '/#projects', label: 'Projects' },
-  { href: '/#about', label: 'About' },
+  { href: '/about', label: 'About' },
   { href: '/#contact', label: 'Contact' },
 ] as const;
 

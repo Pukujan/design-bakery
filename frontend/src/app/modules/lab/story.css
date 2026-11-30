@@ -252,3 +252,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* /about (TASK-DB-0168): the about section on its own page, clear of the top bar. */
+.about-page .story {
+  padding-top: clamp(7.5rem, 16vh, 9rem);
+  padding-bottom: clamp(4rem, 10vh, 6rem);
+}

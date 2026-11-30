@@ -111,6 +111,13 @@
   color: var(--lab-accent);
 }
 
+/* Five links (About joined in TASK-DB-0168): on the narrowest phones the gap tightens so Contact stays on screen. */
+@media (max-width: 400px) {
+  .lab-nav {
+    gap: 0.6rem;
+  }
+}
+
 /* ---- Hero ---- */
 .lab-hero {
   position: relative;

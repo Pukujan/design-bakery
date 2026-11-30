@@ -20,6 +20,7 @@ import { IrePageRedirect } from './modules/ire/IrePageRedirect';
 const LabStageLazy = lazyPage(async () => (await import('./modules/lab/LabStage')).LabStage);
 const ConsultPageLazy = lazyPage(async () => (await import('./modules/consult/ConsultPage')).ConsultPage);
 const WorkPage = lazyPage(async () => (await import('./modules/work/WorkPage')).WorkPage);
+const AboutPage = lazyPage(async () => (await import('./modules/lab/LabAboutPage')).LabAboutPage);
 const LabHomePage = lazyPage(
   async () => (await import('./modules/lab/LabHome')).LabHome,
 );
@@ -105,6 +106,7 @@ function publicRoutes(): ReactElement[] {
     <Route key="lab-stage" element={<LabStageLazy />}>
       <Route index element={<LabHomePage />} />
       <Route path="/lab" element={<LabHomePage />} />
+      <Route path="/about" element={<AboutPage />} />
       <Route path="/work/:slug" element={<WorkPage />} />
       <Route path="/contact" element={<ConsultPageLazy />} />
       <Route path="/blogs" element={<BlogListPage />} />

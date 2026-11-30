@@ -16,14 +16,15 @@ type Experience = {
   tags?: string[];
 };
 
-/** About: who I am and what I do, set large. Experience: the roles, newest first, in the same index layout. */
-export function LabAbout() {
+/** About (on /about since TASK-DB-0168): who I am and what I do, set large. Experience: the roles, newest first, in the same index layout. */
+export function LabAbout({ headingLevel = 2 }: { headingLevel?: 1 | 2 }) {
   const about = useEngineeringAboutSection();
   const highlights = (about.highlights ?? []) as Highlight[];
+  const Heading = headingLevel === 1 ? 'h1' : 'h2';
   return (
     <section className="story" id="about" aria-labelledby="story-about">
       <p className="story-kicker lab-mono">{about.headingLeft} {about.headingRight}</p>
-      <h2 id="story-about" className="story-headline"><FlowText as="span" text={about.roleTitle ?? ''}>{about.roleTitle}</FlowText></h2>
+      <Heading id="story-about" className="story-headline"><FlowText as="span" text={about.roleTitle ?? ''}>{about.roleTitle}</FlowText></Heading>
       <div className="story-about-body">
         <div className="story-paragraphs">
           {about.paragraphs.map((paragraph) => (

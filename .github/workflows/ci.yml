@@ -66,6 +66,9 @@ jobs:
       - name: Check homepage content stability
         run: pnpm test:homepage-content
 
+      - name: Check the command-center project posts (reader and homepage strip)
+        run: pnpm test:project-posts
+
       - name: Check the copilot's tools (booking slots, list stepping, tour)
         run: pnpm test:copilot-tools
 

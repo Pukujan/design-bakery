@@ -55,6 +55,17 @@ The chat and voice copilot try hosted models in order (`backend/src/copilot/prov
 
 To see it locally, run the API with Cloudflare's public test keys, `TURNSTILE_SITE_KEY=3x00000000000000000000FF` (always asks for a click) and `TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA` (always passes), and with `COPILOT_RATE_EXEMPT_IPS` unset.
 
+### Command center project posts
+
+The homepage's Latest strip and `/blogs` show the owner's project posts (Design Bakery's own command-center posts, Octo, NYC Map Agent, Owlswift) next to this site's blog (TASK-DB-0168). The API reads them from the command center (repo `pukujan-lab-2/command-center`, `GET <base>/api/sites/<project>/posts`, published posts and consented fields only) in `backend/src/commandCenter/projectPosts.ts` and serves them at `GET /api/public/project-posts`, cached 60 s; the browser never sees a key.
+
+| Variable | Meaning |
+|----------|---------|
+| `COMMAND_CENTER_API_URL` | The read API's base, default `https://content.design-bakery.com`. `off`: no project posts, the pages show the blog only. A host that fails is asked again after a minute. |
+| `COMMAND_CENTER_API_KEY` | Optional, sent as `Authorization: Bearer`; the read API needs none today. |
+| `COMMAND_CENTER_PROJECTS` | Default `design-bakery,octo,nyc-map-agent,owlswift`. |
+| `COMMAND_CENTER_SITE_URLS` | `project=url` pairs, comma separated: where a card links, over the defaults `octo=https://octodb.design-bakery.com/latest/{slug}` and `nyc-map-agent=https://nyc.design-bakery.com/about/{slug}` (command-center PR #10; Owlswift's post pages are not decided). `{slug}` and `{id}` become the post's (`octo=https://<octo-site>/latest/{slug}`); without them the card opens the site; a project with no entry shows its cards without a link. Names in a post's `mentions` are linked in its `/blogs` summary (a person's LinkedIn, a partner's site, or a consented profile on the project's site). |
+
 ## Get the Supabase anon key
 
 Use the same Supabase project as `backend/.env` (`SUPABASE_URL`).

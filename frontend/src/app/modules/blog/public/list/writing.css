@@ -161,3 +161,65 @@
     padding-top: 0;
   }
 }
+
+/* Posts from the owner's other projects (TASK-DB-0168), under the blog's own rows. */
+.writing-projects {
+  margin-top: clamp(3.5rem, 9vh, 5.5rem);
+}
+
+.writing-projects .writing-kicker {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+  font-weight: 400;
+}
+
+.writing-project {
+  grid-column: 3;
+  grid-row: 1;
+  padding-top: 0.45rem;
+  color: var(--lab-accent);
+}
+
+.writing-projects .writing-name {
+  grid-row: 2;
+}
+
+.writing-row-static:hover {
+  padding-left: 0;
+  color: var(--lab-paper);
+}
+
+@media (max-width: 640px) {
+  .writing-project {
+    grid-column: 2;
+    grid-row: auto;
+    padding-top: 0;
+  }
+
+  .writing-projects .writing-name {
+    grid-row: auto;
+  }
+}
+
+/* A project post's title is its link (the row holds other links: the names in its summary). */
+.writing-name-link {
+  color: var(--lab-paper);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.writing-name-link:hover {
+  color: var(--lab-accent);
+}
+
+.writing-mention {
+  color: var(--lab-paper);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--lab-paper) 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+.writing-mention:hover {
+  color: var(--lab-accent);
+  text-decoration-color: currentColor;
+}

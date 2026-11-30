@@ -4,6 +4,7 @@ import { listMediaAssets } from '../../services/lib/media/mediaLibrary.js';
 import { getCmsArray, getCmsObject } from '../../services/lib/content/cmsDocuments.js';
 import { isOctoFileId, OctoFileError, readOctoPublicFile } from '../../services/lib/octoFiles.js';
 import { sendRouteError } from '../middleware/httpErrors.js';
+import { loadProjectPosts } from '../commandCenter/projectPosts.js';
 
 export const publicContentRouter = Router();
 
@@ -55,6 +56,16 @@ publicContentRouter.get('/portfolio/:collection', async (req, res) => {
     const key = `ete__${req.params.collection}`;
     const value = wrapper === 'items' ? await getCmsArray(key, [] as unknown[]) : await getCmsObject(key, null);
     res.set('cache-control', 'public, max-age=60').json({ ok: true, value });
+  } catch (error) {
+    sendRouteError(res, error);
+  }
+});
+
+/** Posts from the owner's other projects (the command center), for the homepage strip and /blogs. Empty when unset. */
+publicContentRouter.get('/project-posts', async (_req, res) => {
+  try {
+    const posts = await loadProjectPosts();
+    res.set('cache-control', 'public, max-age=60').json({ ok: true, posts });
   } catch (error) {
     sendRouteError(res, error);
   }
