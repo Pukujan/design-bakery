@@ -12,7 +12,7 @@ import {
   crossPostKey,
 } from '../backend/src/commandCenter/projectPosts.ts';
 import { creditLine, creditName, parseJournalBody, parseStats, splitAccent, splitFigure } from '../frontend/src/app/lib/journalBody.ts';
-import { groupByMonth, shortDate, mergeFeed, projectPostHref, projectPostToFeedItem, sectionOf } from '../frontend/src/app/lib/latestFeed.ts';
+import { shortDate, mergeFeed, projectPostHref, projectPostToFeedItem, sectionOf } from '../frontend/src/app/lib/latestFeed.ts';
 
 // Unset: the command center's own read API, no key. `off` or a bad address: no config, empty list, no request.
 assert.equal(configFromEnv({}).baseUrl, 'https://content.design-bakery.com');
@@ -271,20 +271,9 @@ assert.deepEqual(gismo.map((p) => p.id), ['d', 'j1', 'j2', 'r1', 'r2', 'a1', 'a2
 assert.equal(at('octo', 'x', 'T', { moment: 'Bad Moment!' }).moment, null, 'a malformed moment is ignored');
 assert.notEqual(crossPostKey(at('octo', 'x', 'A')), crossPostKey(at('octo', 'y', 'A', { moment: null })), 'no moment falls back to title and date');
 
-// Journal list rows (owner, 2026-11-30, "Yes, strip them"): a plain short date and plain month headings.
+// Journal list rows (owner, 2026-11-30, "Yes, strip them"): a plain short date.
 assert.equal(shortDate({ date: '2027-01-27', datePrecision: 'day' }), 'Jan 27');
 assert.equal(shortDate({ date: '2026-11-01', datePrecision: 'month' }), '', 'a month-precise post shows no day');
 assert.equal(shortDate({ date: null, datePrecision: 'day' }), '');
-const months = groupByMonth([
-  { id: 'a', date: '2027-01-27' },
-  { id: 'b', date: null },
-  { id: 'c', date: '2027-01-13' },
-  { id: 'd', date: '2026-12-03' },
-]);
-assert.deepEqual(months.map((g) => [g.heading, g.posts.map((p) => p.id)]), [
-  ['January 2027', ['a', 'c']],
-  ['December 2026', ['d']],
-  ['Not dated', ['b']],
-]);
 
 console.log('Project posts checks passed.');
