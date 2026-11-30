@@ -70,3 +70,26 @@ Blocked/uncertain:
 
 Next:
 - Owner reviews the screenshots and merges PR #271 once checks pass; set COMMAND_CENTER_SITE_URLS on the VPS when the project sites have addresses.
+
+### 2026-11-30 07:24:43 UTC — claude-opus-5.5
+
+<!-- continuity:checkpoint {"agent":"claude-opus-5.5","blocked":["content.design-bakery.com and the project post pages not live yet; all command-center posts are drafts; Owlswift post pages undecided."],"changed":["backend/src/commandCenter/projectPosts.ts, test-project-posts, env docs and examples, task file"],"completed":["Default card links: Octo and NYC Map Agent post pages from command-center PR #10; Owlswift unlinked"],"decisions":["no new decisions"],"evidence":["test:project-posts (default site URLs, NYC slug link), backend tsc, eslint pass"],"evidence_class":"observed","next_action":"Owner reviews the screenshots and merges PR #271 once checks pass.","protocol_version":"0.1.0-draft","schema":"project-continuity.checkpoint.v1","task_id":"DB-0168","timestamp":"2026-11-30T07:24:43Z"} -->
+<!-- continuity:checkpoint-operation {"payload_sha256":"77078a9fb8afe8b6f52d7c13d117818278771f8824a48ca83e35059c68efb4e1","request_id":"f7afb3074a8e4551933b38988c982e95","schema":"project-continuity.checkpoint-operation.v1","task_id":"DB-0168"} -->
+
+Completed:
+- Default card links: Octo and NYC Map Agent post pages from command-center PR #10; Owlswift unlinked
+
+Evidence:
+- test:project-posts (default site URLs, NYC slug link), backend tsc, eslint pass
+
+Decisions:
+- no new decisions
+
+Changed:
+- backend/src/commandCenter/projectPosts.ts, test-project-posts, env docs and examples, task file
+
+Blocked/uncertain:
+- content.design-bakery.com and the project post pages not live yet; all command-center posts are drafts; Owlswift post pages undecided.
+
+Next:
+- Owner reviews the screenshots and merges PR #271 once checks pass.
