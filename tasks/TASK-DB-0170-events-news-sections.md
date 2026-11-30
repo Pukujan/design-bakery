@@ -63,3 +63,26 @@ Blocked/uncertain:
 
 Next:
 - Owner looks at the Journal screenshots; on their yes merge PR #273 and check /journal on www at both widths.
+
+### 2026-11-30 15:06:14 UTC — claude-opus-5.5
+
+<!-- continuity:checkpoint {"agent":"claude-opus-5.5","blocked":["The story layout waits for the owner's pick on the board; Octo's GISMO copy has another title, so it still shows twice until the read API sends the moment."],"changed":["lib/journalBody.ts, journal/JournalBlocks.tsx, JournalPostPage, journal.css, projectPosts reader, latestFeed and projectPosts types, tests, task file"],"completed":["Story content blocks to the shared conventions (quotes, galleries, stats, talk cards, sources, in-site links); API resolves pictures and Octo links, passes captions, merges cross-posts; story-page board with four directions"],"decisions":["no new decisions"],"evidence":["test:project-posts (parser, resolver, talk links, dedupe), test:homepage-content, typecheck, eslint, backend tsc, orphans pass; check-bloat clean; live preview against content.design-bakery.com at 1440 and 390 px."],"evidence_class":"observed","next_action":"Build the story direction the owner picks; then merge PR #273 on their yes and check /journal on www.","protocol_version":"0.1.0-draft","schema":"project-continuity.checkpoint.v1","task_id":"DB-0170","timestamp":"2026-11-30T15:06:14Z"} -->
+<!-- continuity:checkpoint-operation {"payload_sha256":"7db5eae48c9fbef6f961bb18131b4b1822172cf75cf1e707888596e4bc30fbc1","request_id":"edafdbea24da4413a9e13fcff95f9ab8","schema":"project-continuity.checkpoint-operation.v1","task_id":"DB-0170"} -->
+
+Completed:
+- Story content blocks to the shared conventions (quotes, galleries, stats, talk cards, sources, in-site links); API resolves pictures and Octo links, passes captions, merges cross-posts; story-page board with four directions
+
+Evidence:
+- test:project-posts (parser, resolver, talk links, dedupe), test:homepage-content, typecheck, eslint, backend tsc, orphans pass; check-bloat clean; live preview against content.design-bakery.com at 1440 and 390 px.
+
+Decisions:
+- no new decisions
+
+Changed:
+- lib/journalBody.ts, journal/JournalBlocks.tsx, JournalPostPage, journal.css, projectPosts reader, latestFeed and projectPosts types, tests, task file
+
+Blocked/uncertain:
+- The story layout waits for the owner's pick on the board; Octo's GISMO copy has another title, so it still shows twice until the read API sends the moment.
+
+Next:
+- Build the story direction the owner picks; then merge PR #273 on their yes and check /journal on www.
