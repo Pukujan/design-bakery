@@ -111,7 +111,7 @@
   color: var(--lab-accent);
 }
 
-/* Seven links (About in TASK-DB-0168, Events and News in TASK-DB-0170): on phones and small tablets they wrap onto a
+/* Six links (About in TASK-DB-0168, Journal in TASK-DB-0170): on phones and small tablets they wrap onto a
    second right-aligned line beside the logo, so every link stays one tap away with no menu. */
 @media (max-width: 760px) {
   .lab-bar {

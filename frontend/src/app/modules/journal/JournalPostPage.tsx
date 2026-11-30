@@ -4,33 +4,28 @@ import { sectionOf } from '@/lib/latestFeed';
 import { Article } from '@/modules/lab/Article';
 import { PageSeo } from '@/seo/PageSeo';
 import { SITE_NAME } from '@/seo/siteSeoDefaults';
-import { MentionText, projectPostDate } from '@/modules/blog/public/list/ProjectPostRow';
+import { MentionText, projectPostDate } from './JournalRow';
 import '@/modules/lab/lab.css';
 import '@/modules/blog/public/list/writing.css';
 import '@/modules/lab/post.css';
 
-const BACK = {
-  events: { to: '/events', label: 'Events' },
-  news: { to: '/news', label: 'News' },
-  writing: { to: '/blogs', label: 'Writing' },
-} as const;
-
 /**
- * /posts/<project>/<slug> (TASK-DB-0170): a command-center post whose project has no post page of its own (Design
+ * /journal/<project>/<slug> (TASK-DB-0170): a Journal post whose project has no post page of its own (Design
  * Bakery's own posts, Owlswift's until its pages exist). The body is markdown in the article type: paragraphs,
- * quotes, lists; the post's links close it as its sources.
+ * quotes, lists; the post's links close it as its sources. Back goes to its part of the Journal.
  */
-export function ProjectPostPage() {
+export function JournalPostPage() {
   const { project, slug } = useParams<{ project: string; slug: string }>();
   const { posts, isLoading } = useProjectPosts();
   const post = posts.find((p) => p.project === project && p.slug === slug);
-  const back = BACK[(post && sectionOf(post.kind)) || 'writing'];
+  const part = post ? sectionOf(post.kind) : null;
+  const back = part ? `/journal#${part}` : '/journal';
 
   if (!post) {
     return (
       <article className="writing post">
-        <Link to="/blogs" className="post-back lab-mono">
-          ← Writing
+        <Link to="/journal" className="post-back lab-mono">
+          ← Journal
         </Link>
         <p className="writing-empty">{isLoading ? 'Loading' : 'This post is not here.'}</p>
       </article>
@@ -43,12 +38,12 @@ export function ProjectPostPage() {
       <PageSeo
         title={`${post.title} | ${SITE_NAME}`}
         description={post.summary || post.title}
-        canonicalPath={`/posts/${post.project}/${post.slug}`}
+        canonicalPath={`/journal/${post.project}/${post.slug}`}
         ogImage={post.imageUrl ?? undefined}
         imageAlt={post.title}
       />
-      <Link to={back.to} className="post-back lab-mono">
-        ← {back.label}
+      <Link to={back} className="post-back lab-mono">
+        ← Journal
       </Link>
       <p className="writing-kicker lab-mono">{meta}</p>
       <h1 className="post-title">{post.title}</h1>

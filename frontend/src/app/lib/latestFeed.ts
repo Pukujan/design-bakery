@@ -82,21 +82,21 @@ export function blogToFeedItem(
   };
 }
 
-/** Which section of the site a command-center post belongs to: Events, News or Writing (articles). Partner posts
- * ("built with" cross-posts) have no section. */
-export type PostSection = 'events' | 'news' | 'writing';
+/** Which part of the Journal a command-center post belongs to: Events, News or Articles. Partner posts ("built
+ * with" cross-posts) have none. The owner's own blog (Writing) is separate and never holds these. */
+export type PostSection = 'events' | 'news' | 'articles';
 
 export function sectionOf(kind: string): PostSection | null {
   if (kind === 'event') return 'events';
-  if (kind === 'article') return 'writing';
+  if (kind === 'article') return 'articles';
   if (kind === 'news' || kind === 'story' || kind === 'update' || kind === 'goal') return 'news';
   return null;
 }
 
-/** A post's address: its page on its own project's site, else its page here (/posts/<project>/<slug>), else none. */
+/** A post's address: its page on its own project's site, else its Journal page here, else none. */
 export function projectPostHref(post: Pick<ProjectPost, 'url' | 'project' | 'slug'>): string | null {
   if (post.url) return post.url;
-  return post.slug ? `/posts/${post.project}/${post.slug}` : null;
+  return post.slug ? `/journal/${post.project}/${post.slug}` : null;
 }
 
 export const isExternalHref = (href: string) => /^https?:\/\//.test(href);

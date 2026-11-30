@@ -295,14 +295,14 @@ assert.ok(!labHomeSource.includes('<LabAbout'), 'the homepage no longer shows th
 assert.ok(aboutPageSource.includes('<LabAbout'), '/about shows the about section');
 assert.match(appSource, /path="\/about" element=\{<AboutPage \/>\}/, '/about is routed inside the lab stage');
 assert.match(labHeaderSource, /<Link to="\/about">About<\/Link>/, 'the nav links /about');
-// Events and News (TASK-DB-0170): in the nav, routed in the stage, and linked from the Latest strip.
-for (const [path, label] of [['/events', 'Events'], ['/news', 'News']]) {
-  assert.ok(labHeaderSource.includes(`<Link to="${path}">${label}</Link>`), `the nav links ${path}`);
-  assert.ok(appSource.includes(`path="${path}"`), `${path} is routed`);
-}
-assert.ok(appSource.includes('path="/posts/:project/:slug"'), 'command-center posts without a site page have a page here');
+// The Journal (TASK-DB-0170): the command-center feed in its own section, in the nav and the Latest strip; Writing
+// stays the owner's personal blog and reads no project posts.
+assert.ok(labHeaderSource.includes('<Link to="/journal">Journal</Link>'), 'the nav links /journal');
+assert.ok(appSource.includes('path="/journal"') && appSource.includes('path="/journal/:project/:slug"'), '/journal is routed');
+const writingSource = await readFile(new URL('./frontend/src/app/modules/blog/public/list/BlogListPage.tsx', root), 'utf8');
+assert.ok(!/projectPosts|useSectionPosts|latestFeed/.test(writingSource), 'Writing shows the blog only');
 const latestSource = await readFile(new URL('./frontend/src/app/modules/lab/LabLatest.tsx', root), 'utf8');
-for (const path of ['/events', '/news', '/blogs']) {
+for (const path of ['/journal', '/blogs']) {
   assert.ok(latestSource.includes(`pathTo('${path}')`), `the Latest strip links ${path}`);
 }
 const order = ['<LabWork />', '<LabExperience />', '<LabLatest />'].map((tag) => labHomeSource.indexOf(tag));

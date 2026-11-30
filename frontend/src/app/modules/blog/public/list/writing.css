@@ -162,7 +162,7 @@
   }
 }
 
-/* A command-center post's row (TASK-DB-0168, 0170): project and kind in the accent above the title. */
+/* A Journal row (TASK-DB-0170): project and kind in the accent above the title. */
 .writing-project {
   grid-column: 3;
   grid-row: 1;
@@ -172,12 +172,6 @@
 
 .writing-row-tagged .writing-name {
   grid-row: 2;
-}
-
-/* Events and News have no tools row, so their list starts on its own hairline. */
-.writing-head + .writing-list {
-  margin-top: 2.5rem;
-  border-top: 1px solid rgb(255 255 255 / 0.1);
 }
 
 .writing-row-static:hover {

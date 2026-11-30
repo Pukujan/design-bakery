@@ -1,0 +1,21 @@
+/* The Journal (TASK-DB-0170): the site's section head (a mono row on a hairline, label left, muted count right)
+   over each part, and the writing index's rows below it. */
+.journal-part {
+  margin-top: clamp(3rem, 8vh, 4.5rem);
+}
+
+.journal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0;
+  padding: 1rem 0;
+  border-top: 1px solid var(--lab-line);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  color: var(--lab-paper);
+  font-weight: 400;
+}
+
+.journal-count {
+  color: var(--lab-muted);
+}

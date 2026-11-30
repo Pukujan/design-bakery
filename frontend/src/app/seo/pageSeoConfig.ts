@@ -38,20 +38,12 @@ export const ABOUT_PAGE_SEO: PageSeoConfig = {
   imageAlt: `About ${SITE_NAME}`,
 };
 
-export const EVENTS_PAGE_SEO: PageSeoConfig = {
-  title: `Events | ${SITE_NAME}`,
-  description: 'Hackathons, meetups and talks from the projects: what happened and what is coming up.',
-  canonicalPath: '/events',
+export const JOURNAL_PAGE_SEO: PageSeoConfig = {
+  title: `Journal | ${SITE_NAME}`,
+  description: 'Events, news and articles from the studio and its projects: Octo, NYC Map Agent, Owlswift and more.',
+  canonicalPath: '/journal',
   ogImage: DEFAULT_OG_IMAGE_PATH,
-  imageAlt: `Events | ${SITE_NAME}`,
-};
-
-export const NEWS_PAGE_SEO: PageSeoConfig = {
-  title: `News | ${SITE_NAME}`,
-  description: 'News, updates and stories from the projects: Octo, NYC Map Agent, Owlswift and the studio.',
-  canonicalPath: '/news',
-  ogImage: DEFAULT_OG_IMAGE_PATH,
-  imageAlt: `News | ${SITE_NAME}`,
+  imageAlt: `Journal | ${SITE_NAME}`,
 };
 
 export const PROJECTS_PAGE_SEO: PageSeoConfig = {
@@ -134,8 +126,7 @@ export const SITEMAP_STATIC_PATHS = [
   '/',
   '/about',
   '/blogs',
-  '/events',
-  '/news',
+  '/journal',
   EKAGAJPATRA_CASE_STUDY_PATH,
   INVEST_AI_CASE_STUDY_PATH,
   AI_AGENTS_CASE_STUDY_PATH,

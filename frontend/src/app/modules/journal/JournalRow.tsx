@@ -53,7 +53,7 @@ export function PostLink({ href, className, children }: { href: string; classNam
  * One command-center post as a numbered writing row: project and kind (or an event's label) above the title. The
  * title is the link, since the summary holds links of its own (the people and partners it names).
  */
-export function ProjectPostRow({ post, index, showLabel = false }: { post: ProjectPost; index: number; showLabel?: boolean }) {
+export function JournalRow({ post, index, showLabel = false }: { post: ProjectPost; index: number; showLabel?: boolean }) {
   const href = projectPostHref(post);
   const title = <FlowText as="span" text={post.title}>{post.title}</FlowText>;
   const tag = showLabel && post.label ? `${post.projectName} · ${post.label}` : `${post.projectName} · ${post.type}`;

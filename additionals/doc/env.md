@@ -57,7 +57,7 @@ To see it locally, run the API with Cloudflare's public test keys, `TURNSTILE_SI
 
 ### Command center project posts
 
-The homepage's Latest strip, `/blogs` (articles), `/events` and `/news` show the owner's project posts (Design Bakery's own command-center posts, Octo, NYC Map Agent, Owlswift) next to this site's blog (TASK-DB-0168). The API reads them from the command center (repo `pukujan-lab-2/command-center`, `GET <base>/api/sites/<project>/posts`, published posts and consented fields only) in `backend/src/commandCenter/projectPosts.ts` and serves them at `GET /api/public/project-posts`, cached 60 s; the browser never sees a key.
+The homepage's Latest strip and `/journal` show the owner's project posts (Design Bakery's own command-center posts, Octo, NYC Map Agent, Owlswift) next to this site's blog (TASK-DB-0168). The API reads them from the command center (repo `pukujan-lab-2/command-center`, `GET <base>/api/sites/<project>/posts`, published posts and consented fields only) in `backend/src/commandCenter/projectPosts.ts` and serves them at `GET /api/public/project-posts`, cached 60 s; the browser never sees a key.
 
 | Variable | Meaning |
 |----------|---------|

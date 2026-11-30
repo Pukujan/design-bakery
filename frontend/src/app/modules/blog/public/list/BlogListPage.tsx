@@ -10,22 +10,10 @@ import {
 import { usePortfolio } from '@/portfolios/PortfolioContext';
 import { BlogListHead } from '@/seo/BlogListHead';
 import { FlowText } from '@/modules/lab/FlowText';
-import { useSectionPosts, type ProjectPost } from '@/lib/projectPosts';
-import { blogSortTimestamp } from '@/modules/blog/lib/blogPostDefaults';
-import type { BlogSummary } from '@/modules/blog/data/blogData';
-import { matchesProjectPost, ProjectPostRow } from './ProjectPostRow';
 import '@/modules/lab/lab.css';
 import './writing.css';
 
-type WritingRow = { key: string; at: number; blog?: BlogSummary; article?: ProjectPost };
-
-const articleTime = (post: ProjectPost) => (post.date ? Date.parse(`${post.date}T00:00:00Z`) || 0 : 0);
-
-/**
- * The writing index: a search line, text topic filters, and numbered rows. This site's blog posts and the
- * articles from the owner's projects (command center, TASK-DB-0170) share one list, newest first; an article has
- * no blog topic, so it shows under All.
- */
+/** The writing index: a search line, text topic filters, and numbered rows. */
 export function BlogListPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -48,25 +36,12 @@ export function BlogListPage() {
     [blogs, selected, categories],
   );
   const visible = useMemo(() => filterBlogsBySearch(inTopic, query), [inTopic, query]);
-  const { posts: articles } = useSectionPosts('writing');
-  const rows = useMemo<WritingRow[]>(() => {
-    const blogRows = visible.map((blog) => ({ key: `blog-${blog.id}`, at: blogSortTimestamp(blog), blog }));
-    if (selected !== 'all') return blogRows;
-    const articleRows = articles
-      .filter((post) => matchesProjectPost(post, query))
-      .map((post) => ({ key: `article-${post.project}-${post.id}`, at: articleTime(post), article: post }));
-    if (!articleRows.length) return blogRows;
-    return [...blogRows, ...articleRows]
-      .map((row, order) => ({ row, order }))
-      .sort((a, b) => b.row.at - a.row.at || a.order - b.order)
-      .map(({ row }) => row);
-  }, [visible, articles, selected, query]);
 
   return (
     <div className="writing">
       <BlogListHead />
       <header className="writing-head">
-        <p className="writing-kicker lab-mono">Writing · {blogs.length + articles.length} posts</p>
+        <p className="writing-kicker lab-mono">Writing · {blogs.length} posts</p>
         <h1 className="writing-title">
           <FlowText as="span" text="Notes from building it.">
             Notes from <em>building</em> it.
@@ -103,26 +78,23 @@ export function BlogListPage() {
 
       {isLoading && blogs.length === 0 ? (
         <p className="writing-empty lab-mono">Loading</p>
-      ) : rows.length === 0 ? (
+      ) : visible.length === 0 ? (
         <p className="writing-empty">Nothing matches yet.</p>
       ) : (
         <ol className="writing-list">
-          {rows.map((row, index) => (
-            <li key={row.key}>
-              {row.article ? (
-                <ProjectPostRow post={row.article} index={index} />
-              ) : row.blog ? (
-                <Link to={pathTo(`/blogs/${row.blog.id}`)} className="writing-row">
+          {visible.map((blog, index) => {
+            const id = blog.id;
+            return (
+              <li key={id}>
+                <Link to={pathTo(`/blogs/${id}`)} className="writing-row">
                   <span className="writing-index lab-mono">{String(index + 1).padStart(2, '0')}</span>
-                  <span className="writing-date lab-mono">{row.blog.date}</span>
-                  <FlowText as="span" className="writing-name" text={row.blog.title}>{row.blog.title}</FlowText>
-                  {row.blog.excerpt ? (
-                    <FlowText as="span" className="writing-excerpt" text={row.blog.excerpt}>{row.blog.excerpt}</FlowText>
-                  ) : null}
+                  <span className="writing-date lab-mono">{blog.date}</span>
+                  <FlowText as="span" className="writing-name" text={blog.title}>{blog.title}</FlowText>
+                  {blog.excerpt ? <FlowText as="span" className="writing-excerpt" text={blog.excerpt}>{blog.excerpt}</FlowText> : null}
                 </Link>
-              ) : null}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
       )}
     </div>

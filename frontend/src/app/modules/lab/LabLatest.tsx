@@ -85,10 +85,9 @@ export function LabLatest() {
           </h2>
         </div>
         <nav className="latest-links lab-mono" aria-label="Latest">
-          <Link to={pathTo('/events')}>Events</Link>
-          <Link to={pathTo('/news')}>News</Link>
-          <Link to={pathTo('/blogs')} className="latest-explore">
-            Explore
+          <Link to={pathTo('/blogs')}>Writing</Link>
+          <Link to={pathTo('/journal')} className="latest-explore">
+            Journal
           </Link>
         </nav>
       </header>
