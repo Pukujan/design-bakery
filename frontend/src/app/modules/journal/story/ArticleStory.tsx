@@ -3,7 +3,7 @@ import type { ProjectPost } from '@/lib/latestFeed';
 import { projectPostHref } from '@/lib/latestFeed';
 import { headingsOf, JournalSources, JournalStory, JournalTalks } from '../JournalBlocks';
 import { PostLink } from '../JournalRow';
-import { Accent, creditOf, longDate, plainText, PrevNext, Reveal, StoryCta } from './StoryParts';
+import { Accent, CreditLine, plainText, PrevNext, Reveal, StoryCta } from './StoryParts';
 
 /** The Journal posts an article links to, in the order it links them. */
 function linkedPosts(post: ProjectPost, posts: ProjectPost[]): ProjectPost[] {
@@ -27,15 +27,9 @@ function linkedPosts(post: ProjectPost, posts: ProjectPost[]): ProjectPost[] {
 export function ArticleStory({ post, posts }: { post: ProjectPost; posts: ProjectPost[] }) {
   const sections = useMemo(() => headingsOf(post.body), [post.body]);
   const cited = useMemo(() => linkedPosts(post, posts), [post, posts]);
-  const credit = creditOf(post.imageCaption);
   return (
     <div className="story story-article">
       <Reveal className="story-article-head">
-        <p className="lab-mono story-muted story-meta">
-          <span>Article</span>
-          <span>{post.projectName}</span>
-          {longDate(post) ? <span>{longDate(post)}</span> : null}
-        </p>
         <h1 className="story-article-title">
           <Accent text={post.title} />
         </h1>
@@ -47,13 +41,12 @@ export function ArticleStory({ post, posts }: { post: ProjectPost; posts: Projec
           <div className="story-art-frame">
             <img src={post.imageUrl} alt={post.imageCaption || 'Generated image'} decoding="async" />
           </div>
-          {credit ? <p className="lab-mono story-muted story-art-caption">{credit}</p> : null}
         </Reveal>
       ) : null}
 
       <div className="story-article-grid">
         {sections.length > 1 ? (
-          <nav className="story-toc lab-mono" aria-label="In this article">
+          <nav className="story-toc" aria-label="In this article">
             {sections.map((s) => (
               <a key={s.id} href={`#${s.id}`}>
                 {s.text}
@@ -67,18 +60,17 @@ export function ArticleStory({ post, posts }: { post: ProjectPost; posts: Projec
           {post.body ? <JournalStory body={post.body} layout="article" /> : null}
           <JournalTalks links={post.links} />
           <JournalSources links={post.links} />
+          <CreditLine heroCaption={post.imageCaption} body={post.body} />
         </div>
         {cited.length ? (
           <aside className="story-cited">
-            <h2 className="lab-mono story-muted">In the Journal</h2>
+            <h2>In the Journal</h2>
             {cited.map((p) => {
               const href = projectPostHref(p);
               const inner = (
                 <>
                   <b>{plainText(p.title)}</b>
-                  <span className="lab-mono story-muted">
-                    {p.type} · {p.projectName}
-                  </span>
+                  <span className="story-muted">{p.projectName}</span>
                 </>
               );
               return href ? (

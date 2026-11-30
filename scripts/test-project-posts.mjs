@@ -10,7 +10,7 @@ import {
   resolveBody,
   dedupeProjectPosts,
 } from '../backend/src/commandCenter/projectPosts.ts';
-import { parseJournalBody, parseStats, splitAccent, splitFigure } from '../frontend/src/app/lib/journalBody.ts';
+import { creditLine, creditName, parseJournalBody, parseStats, splitAccent, splitFigure } from '../frontend/src/app/lib/journalBody.ts';
 import { linkMentions, mergeFeed, projectPostHref, projectPostToFeedItem, sectionOf } from '../frontend/src/app/lib/latestFeed.ts';
 
 // Unset: the command center's own read API, no key. `off` or a bad address: no config, empty list, no request.
@@ -259,5 +259,14 @@ assert.deepEqual(splitAccent('Best Overall at *GISMO*'), { before: 'Best Overall
 assert.deepEqual(splitAccent('No accent'), { before: 'No accent', accent: '', after: '' });
 assert.deepEqual(splitFigure('6 of 8'), { before: '6', accent: 'of', after: '8' });
 assert.deepEqual(splitFigure('472'), { before: '472', accent: '', after: '' });
+
+// Credits: no stamps on pictures; one plain line at the end of the story.
+assert.equal(creditName('Photo: Kristin Scholten, LinkedIn'), 'Kristin Scholten');
+assert.equal(creditName('Photo by Daytona'), 'Daytona');
+assert.equal(creditLine('Photo: Kristin Scholten, LinkedIn', []), 'Top photo by Kristin Scholten.');
+assert.equal(creditLine('', ['Photo: Kristin Scholten', 'Photo by Daytona']), 'Photos by Kristin Scholten and Daytona.');
+assert.equal(creditLine('Photo: A', ['Photo: A', 'Photo: B']), 'Photos by A and B.');
+assert.equal(creditLine('Photo: A', ['Photo: B', 'Photo: C']), 'Top photo by A. Other photos by B and C.');
+assert.equal(creditLine('', []), '');
 
 console.log('Project posts checks passed.');

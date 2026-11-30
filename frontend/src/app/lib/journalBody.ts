@@ -102,3 +102,33 @@ export function splitFigure(value: string): Accented {
 
 /** A link inside the site (a Journal post here), as opposed to an outside page. */
 export const isJournalHref = (href: string) => href.startsWith('/journal/');
+
+/** "Photo: Kristin Scholten, LinkedIn" → "Kristin Scholten"; "Photo by Daytona" → "Daytona". Generated images have none. */
+export function creditName(credit: string): string {
+  return credit
+    .replace(/^photos?\s*(by|:)?\s*/i, '')
+    .replace(/,\s*(linkedin|x|instagram|twitter|flickr)\.?$/i, '')
+    .trim();
+}
+
+const listOf = (names: string[]) =>
+  names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+/**
+ * The one plain line that ends a story, in place of credit stamps on the pictures: "Top photo by Kristin Scholten.",
+ * "Photos by Kristin Scholten and Daytona.", or "Top photo by A. Other photos by B." Empty when nobody is credited.
+ */
+export function creditLine(heroCredit: string, photoCredits: string[]): string {
+  const hero = creditName(heroCredit);
+  const others = [...new Set(photoCredits.map(creditName).filter(Boolean))];
+  if (hero && (!others.length || (others.length === 1 && others[0] === hero))) return `Top photo by ${hero}.`;
+  if (!hero) return others.length ? `Photo${others.length > 1 ? 's' : ''} by ${listOf(others)}.` : '';
+  const rest = others.filter((n) => n !== hero);
+  if (others.includes(hero)) return `Photos by ${listOf([hero, ...rest])}.`;
+  return `Top photo by ${hero}. Other photos by ${listOf(rest)}.`;
+}
+
+/** Every photo credit in a body, for the story's closing credit line. */
+export function photoCreditsOf(body: string): string[] {
+  return parseJournalBody(body).flatMap((b) => (b.type === 'gallery' ? b.photos.map((p) => p.credit).filter(Boolean) : []));
+}

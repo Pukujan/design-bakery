@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { useProjectPosts } from '@/lib/projectPosts';
 import { sectionOf } from '@/lib/latestFeed';
 import { PageSeo } from '@/seo/PageSeo';
@@ -29,7 +30,7 @@ export function JournalPostPage() {
   if (!post) {
     return (
       <article className="writing post">
-        <Link to="/journal" className="post-back lab-mono">
+        <Link to="/journal" className="post-back">
           ← Journal
         </Link>
         <p className="writing-empty">{isLoading ? 'Loading' : 'This post is not here.'}</p>
@@ -48,8 +49,9 @@ export function JournalPostPage() {
         imageAlt={post.imageCaption || plainText(post.title)}
       />
       <ReadingProgress />
-      <Link to={back} className="story-back lab-mono">
-        ← Journal
+      <Link to={back} className="story-back">
+        <ArrowLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+        Journal
       </Link>
       <Layout post={post} posts={posts} />
     </article>

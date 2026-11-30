@@ -18,8 +18,8 @@ function Quote({ block, layout }: { block: Extract<BodyBlock, { type: 'quote' }>
       <blockquote>
         <Accent text={block.text} />
       </blockquote>
-      <figcaption className="lab-mono">
-        — <b>{block.name}</b>
+      <figcaption>
+        {block.name}
         {block.role ? `, ${block.role}` : ''}
       </figcaption>
     </figure>
@@ -34,12 +34,7 @@ function Gallery({ block }: { block: Extract<BodyBlock, { type: 'gallery' }> }) 
           <div className="journal-photo">
             <img src={photo.url} alt={photo.caption || 'Generated image'} loading="lazy" decoding="async" />
           </div>
-          {photo.caption || photo.credit ? (
-            <figcaption className="lab-mono">
-              <span>{photo.caption}</span>
-              {photo.credit ? <span>{photo.credit}</span> : null}
-            </figcaption>
-          ) : null}
+          {photo.caption ? <figcaption>{photo.caption}</figcaption> : null}
         </figure>
       ))}
     </div>
@@ -51,7 +46,7 @@ function Stats({ block }: { block: Extract<BodyBlock, { type: 'stats' }> }) {
     <dl className="journal-stats">
       {block.stats.map((stat) => (
         <div key={stat.label}>
-          <dt className="lab-mono">{stat.label}</dt>
+          <dt>{stat.label}</dt>
           <dd>
             <Figure value={stat.value} />
           </dd>
@@ -61,12 +56,14 @@ function Stats({ block }: { block: Extract<BodyBlock, { type: 'stats' }> }) {
   );
 }
 
-/** The winner or "also" card on an event page. */
+/**
+ * Another winner, or another story from the day: a real heading ("Kristin Scholten won *too*"), its text and one
+ * figure. The card's first field (a label such as "Also winning that day") is not shown: the heading says it.
+ */
 function Card({ block }: { block: Extract<BodyBlock, { type: 'card' }> }) {
   return (
     <aside className="journal-card">
       <div>
-        {block.kicker ? <p className="lab-mono journal-card-kicker">{block.kicker}</p> : null}
         <h3>
           <Accent text={block.title} />
         </h3>
@@ -77,7 +74,7 @@ function Card({ block }: { block: Extract<BodyBlock, { type: 'card' }> }) {
           <p className="journal-card-figure">
             <Figure value={block.figure} />
           </p>
-          {block.figureLabel ? <p className="lab-mono journal-card-kicker">{block.figureLabel}</p> : null}
+          {block.figureLabel ? <p className="journal-card-label">{block.figureLabel}</p> : null}
         </div>
       ) : null}
     </aside>
@@ -143,7 +140,7 @@ export function JournalTalks({ links }: { links: ProjectPost['links'] }) {
             </span>
           </span>
           <span className="journal-talk-title">{talk.title || talk.label}</span>
-          {talk.speaker ? <span className="lab-mono journal-talk-speaker">{talk.speaker}</span> : null}
+          {talk.speaker ? <span className="journal-talk-speaker">{talk.speaker}</span> : null}
         </a>
       ))}
     </section>
@@ -156,7 +153,7 @@ export function JournalSources({ links }: { links: ProjectPost['links'] }) {
   if (!sources.length) return null;
   return (
     <section className="post-sources" aria-labelledby="post-sources-title">
-      <h2 id="post-sources-title" className="writing-kicker lab-mono">
+      <h2 id="post-sources-title" className="journal-sources-title">
         Sources
       </h2>
       <ol>
@@ -165,7 +162,7 @@ export function JournalSources({ links }: { links: ProjectPost['links'] }) {
             <a href={link.url} target="_blank" rel="noopener noreferrer">
               {link.label}
             </a>
-            <span className="post-source-host lab-mono">{hostOf(link.url)}</span>
+            <span className="journal-source-host">{hostOf(link.url)}</span>
           </li>
         ))}
       </ol>

@@ -15,21 +15,6 @@
 }
 
 /* A Journal story's blocks (TASK-DB-0170): conventions shared with the command center. */
-.journal-cover {
-  margin: 2.5rem 0 0;
-}
-
-.journal-cover .post-cover {
-  margin-top: 0;
-}
-
-.journal-gallery figcaption {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.journal-cover figcaption,
 .journal-gallery figcaption {
   margin-top: 0.6rem;
   color: var(--lab-muted);
@@ -53,8 +38,6 @@
 
 .journal-markdown a[href^='/journal/']::after {
   content: ' →';
-  font-family: var(--lab-mono);
-  font-size: 0.8em;
 }
 
 .journal-quote {
@@ -84,11 +67,7 @@
 .journal-quote figcaption {
   margin-top: 1rem;
   color: var(--lab-muted);
-}
-
-.journal-quote figcaption b {
-  color: var(--lab-paper);
-  font-weight: 500;
+  font-size: 1rem;
 }
 
 .journal-gallery {
@@ -146,7 +125,10 @@
 }
 
 .journal-stats dt {
+  max-width: 16ch;
   color: var(--lab-muted);
+  font-size: 1.05rem;
+  line-height: 1.35;
 }
 
 .journal-stats dd {
@@ -182,9 +164,10 @@
   text-transform: uppercase;
 }
 
-.journal-card-kicker {
+.journal-card-label {
   margin: 0;
   color: var(--lab-muted);
+  font-size: 1.05rem;
 }
 
 .journal-card-text {
@@ -264,6 +247,19 @@
 
 .journal-talk-speaker {
   color: var(--lab-muted);
+  font-size: 0.95rem;
+}
+
+.journal-sources-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.journal-source-host {
+  margin-left: 0.6rem;
+  color: var(--lab-muted);
+  font-size: 0.9rem;
 }
 
 @media (max-width: 640px) {

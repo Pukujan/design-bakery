@@ -1,8 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { ArrowUpRight } from 'lucide-react';
-import { splitAccent, splitFigure } from '@/lib/journalBody';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { creditLine, photoCreditsOf, splitAccent, splitFigure } from '@/lib/journalBody';
 import { projectPostHref, sectionOf, type ProjectPost } from '@/lib/latestFeed';
 import { PostLink } from '../JournalRow';
 
@@ -86,74 +86,14 @@ export function creditOf(caption: string): string {
   return parts.length > 1 ? parts[parts.length - 1] : /photo:/i.test(caption) ? caption : '';
 }
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join('');
-
-/**
- * The people and partners a post names, on hairlines: initials (never a photo), name, and role and organisation when
- * the command center gives them. A name with a public link (a person's LinkedIn) opens it.
- */
-export function People({ post, title }: { post: ProjectPost; title: string }) {
-  if (!post.mentions.length) return null;
-  return (
-    <section className="story-people-wrap" aria-label={title}>
-      <h2 className="story-sect lab-mono">
-        <span>{title}</span>
-        <span>({post.mentions.length})</span>
-      </h2>
-      <div className="story-people">
-        {post.mentions.map((m) => {
-          const role = m.role || (m.kind === 'partner' ? 'Partner' : '');
-          const inner = (
-            <>
-              <span className="story-av" aria-hidden="true">
-                {initials(m.name)}
-              </span>
-              <span>
-                <span className="story-pn">
-                  {m.name}
-                  {m.url ? <ArrowUpRight className="story-out" size={16} aria-hidden="true" /> : null}
-                </span>
-                {role || m.org ? (
-                  <span className="story-pr">
-                    {role ? <span className="story-role">{role}</span> : null}
-                    {role && m.org ? ' · ' : ''}
-                    {m.org}
-                  </span>
-                ) : null}
-              </span>
-            </>
-          );
-          return m.url ? (
-            <a key={m.name} className="story-person" href={m.url} target="_blank" rel="noopener noreferrer">
-              {inner}
-            </a>
-          ) : (
-            <div key={m.name} className="story-person">
-              {inner}
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-const KIND_WORD: Record<string, string> = { events: 'Event', news: 'News', articles: 'Article' };
-
-/** The Journal post before (older) and after (newer) this one, as two big links. */
+/** The Journal post before (older) and after (newer) this one: an arrow and the title, nothing else. */
 export function PrevNext({ post, posts }: { post: ProjectPost; posts: ProjectPost[] }) {
   const journal = posts.filter((p) => sectionOf(p.kind));
   const at = journal.findIndex((p) => p.project === post.project && p.id === post.id);
   if (at < 0) return null;
-  const pair: [string, ProjectPost | undefined][] = [
-    ['← Previous', journal[at + 1]],
-    ['Next →', journal[at - 1]],
+  const pair: ['prev' | 'next', ProjectPost | undefined][] = [
+    ['prev', journal[at + 1]],
+    ['next', journal[at - 1]],
   ];
   if (!pair.some(([, p]) => p && projectPostHref(p))) return null;
   return (
@@ -163,9 +103,11 @@ export function PrevNext({ post, posts }: { post: ProjectPost; posts: ProjectPos
         if (!p || !href) return <span key={label} />;
         return (
           <PostLink key={label} href={href} className="story-next-link">
-            <span className="lab-mono story-muted">
-              {label} · {KIND_WORD[sectionOf(p.kind) ?? ''] ?? p.type}
-            </span>
+            {label === 'prev' ? (
+              <ArrowLeft className="story-next-arrow" size={28} strokeWidth={1.6} aria-label="Previous" />
+            ) : (
+              <ArrowRight className="story-next-arrow" size={28} strokeWidth={1.6} aria-label="Next" />
+            )}
             <span className="story-next-title">
               <Accent text={p.title} />
             </span>
@@ -176,11 +118,16 @@ export function PrevNext({ post, posts }: { post: ProjectPost; posts: ProjectPos
   );
 }
 
+/** One plain line at the end of a story for the photographers (never a stamp on the pictures). */
+export function CreditLine({ heroCaption, body }: { heroCaption: string; body: string }) {
+  const line = creditLine(creditOf(heroCaption), photoCreditsOf(body));
+  return line ? <p className="story-credit-line">{line}</p> : null;
+}
+
 /** The close of every story: the studio's call to action. */
 export function StoryCta() {
   return (
     <section className="story-cta">
-      <p className="lab-mono story-muted">Journal</p>
       <Link to="/contact" className="story-cta-title">
         Got a hard one? <em className="story-serif">Let&apos;s build it.</em>
       </Link>

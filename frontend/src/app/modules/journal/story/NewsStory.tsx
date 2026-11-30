@@ -1,14 +1,13 @@
 import { ArrowUpRight } from 'lucide-react';
 import type { ProjectPost } from '@/lib/latestFeed';
 import { JournalSources, JournalStory, JournalTalks } from '../JournalBlocks';
-import { Accent, creditOf, longDate, PrevNext, Reveal, StoryCta } from './StoryParts';
+import { Accent, CreditLine, longDate, PrevNext, Reveal, StoryCta } from './StoryParts';
 
 /**
  * News, stories, updates and goals (TASK-DB-0170, the board's fact sheet): the facts first. The title beside a sheet
  * of what, when, where and who, pinned while the story scrolls; the picture with its credit; then the story's blocks.
  */
 export function NewsStory({ post, posts }: { post: ProjectPost; posts: ProjectPost[] }) {
-  const credit = creditOf(post.imageCaption);
   const rows: [string, React.ReactNode][] = [];
   // On news, stories and updates a label is the post's tag, not a result.
   if (post.label) rows.push(['Tag', post.label]);
@@ -50,16 +49,15 @@ export function NewsStory({ post, posts }: { post: ProjectPost; posts: ProjectPo
               <div className="story-art-frame">
                 <img src={post.imageUrl} alt={post.imageCaption || 'Generated image'} decoding="async" />
               </div>
-              {post.imageCaption ? <p className="lab-mono story-muted story-art-caption">{post.imageCaption}</p> : null}
-              {!post.imageCaption && credit ? <p className="lab-mono story-muted story-art-caption">{credit}</p> : null}
             </Reveal>
           ) : null}
           {post.body ? <JournalStory body={post.body} layout="news" /> : null}
           <JournalTalks links={post.links} />
           <JournalSources links={post.links} />
+          <CreditLine heroCaption={post.imageCaption} body={post.body} />
         </div>
         <Reveal className="story-sheet">
-          <dl className="lab-mono">
+          <dl>
             {rows.map(([label, value]) => (
               <div key={label} className="story-sheet-row">
                 <dt>{label}</dt>
