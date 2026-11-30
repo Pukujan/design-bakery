@@ -8,9 +8,9 @@
  *                            project posts off (the site then shows its own posts only)
  * - COMMAND_CENTER_API_KEY   sent as `Authorization: Bearer <key>` when set (the read API needs none today)
  * - COMMAND_CENTER_PROJECTS  comma list of projects, default `design-bakery,octo,nyc-map-agent,owlswift`
- * - COMMAND_CENTER_SITE_URLS `project=url` pairs, comma separated: where a card links. `{slug}` and `{id}` in the
- *                            url are replaced by the post's, so a site with post pages links the post itself,
- *                            e.g. `octo=https://<octo-site>/latest/{slug}`; without them a card opens the site.
+ * - COMMAND_CENTER_SITE_URLS `project=url` pairs, comma separated: where a card links, over DEFAULT_SITE_URLS.
+ *                            `{slug}` and `{id}` in the url are replaced by the post's, so a site with post pages
+ *                            links the post itself; without them a card opens the site; no entry, no link.
  *
  * Kept free of imports so scripts/test-project-posts.mjs can load it with plain Node.
  */
@@ -50,6 +50,15 @@ type RawPost = {
 export const DEFAULT_BASE_URL = 'https://content.design-bakery.com';
 
 export const DEFAULT_PROJECTS = ['design-bakery', 'octo', 'nyc-map-agent', 'owlswift'] as const;
+
+/**
+ * Post pages decided in command-center PR #10. Owlswift's are not decided yet, so its cards have no link; Design
+ * Bakery's own command-center posts have no page of their own.
+ */
+export const DEFAULT_SITE_URLS: Record<string, string> = {
+  octo: 'https://octodb.design-bakery.com/latest/{slug}',
+  'nyc-map-agent': 'https://nyc.design-bakery.com/about/{slug}',
+};
 
 export const PROJECT_NAMES: Record<string, string> = {
   octo: 'Octo',
@@ -192,7 +201,7 @@ export function configFromEnv(env: Record<string, string | undefined> = process.
     baseUrl,
     apiKey: env.COMMAND_CENTER_API_KEY?.trim() || undefined,
     projects: parseProjects(env.COMMAND_CENTER_PROJECTS),
-    siteUrls: parseSiteUrls(env.COMMAND_CENTER_SITE_URLS),
+    siteUrls: { ...DEFAULT_SITE_URLS, ...parseSiteUrls(env.COMMAND_CENTER_SITE_URLS) },
   };
 }
 

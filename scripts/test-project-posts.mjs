@@ -14,6 +14,15 @@ import { linkMentions, mergeFeed, projectPostToFeedItem } from '../frontend/src/
 assert.equal(configFromEnv({}).baseUrl, 'https://content.design-bakery.com');
 assert.equal(configFromEnv({}).apiKey, undefined);
 assert.equal(configFromEnv({ COMMAND_CENTER_API_URL: 'off' }), null);
+// Card links: Octo and NYC Map Agent post pages by default (command-center PR #10); Owlswift and Design Bakery none.
+assert.deepEqual(configFromEnv({}).siteUrls, {
+  octo: 'https://octodb.design-bakery.com/latest/{slug}',
+  'nyc-map-agent': 'https://nyc.design-bakery.com/about/{slug}',
+});
+assert.equal(
+  normalizeProjectPosts('nyc-map-agent', { posts: [{ id: 'x', slug: 'partner-bathrooms', title: 'Partner Bathrooms' }] }, configFromEnv({}).siteUrls['nyc-map-agent'])[0].url,
+  'https://nyc.design-bakery.com/about/partner-bathrooms',
+);
 assert.deepEqual(await loadProjectPosts(null, () => assert.fail('must not fetch')), []);
 assert.equal(configFromEnv({ COMMAND_CENTER_API_URL: 'not a url' }), null);
 

@@ -64,7 +64,7 @@ The homepage's Latest strip and `/blogs` show the owner's project posts (Design 
 | `COMMAND_CENTER_API_URL` | The read API's base, default `https://content.design-bakery.com`. `off`: no project posts, the pages show the blog only. A host that fails is asked again after a minute. |
 | `COMMAND_CENTER_API_KEY` | Optional, sent as `Authorization: Bearer`; the read API needs none today. |
 | `COMMAND_CENTER_PROJECTS` | Default `design-bakery,octo,nyc-map-agent,owlswift`. |
-| `COMMAND_CENTER_SITE_URLS` | `project=url` pairs, comma separated: where a card links. `{slug}` and `{id}` become the post's (`octo=https://<octo-site>/latest/{slug}`); without them the card opens the site; a project with no entry shows its cards without a link. Names in a post's `mentions` are linked in its `/blogs` summary (a person's LinkedIn, a partner's site, or a consented profile on the project's site). |
+| `COMMAND_CENTER_SITE_URLS` | `project=url` pairs, comma separated: where a card links, over the defaults `octo=https://octodb.design-bakery.com/latest/{slug}` and `nyc-map-agent=https://nyc.design-bakery.com/about/{slug}` (command-center PR #10; Owlswift's post pages are not decided). `{slug}` and `{id}` become the post's (`octo=https://<octo-site>/latest/{slug}`); without them the card opens the site; a project with no entry shows its cards without a link. Names in a post's `mentions` are linked in its `/blogs` summary (a person's LinkedIn, a partner's site, or a consented profile on the project's site). |
 
 ## Get the Supabase anon key
 
