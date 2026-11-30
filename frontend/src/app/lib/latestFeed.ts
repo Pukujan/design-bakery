@@ -11,6 +11,8 @@ export type ProjectPost = {
   projectName: string;
   /** event, news, article, story, goal, update, partner */
   kind: string;
+  /** The happening a cross-posted post is about; copies share it. */
+  moment: string | null;
   type: string;
   title: string;
   summary: string;

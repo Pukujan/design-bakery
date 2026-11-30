@@ -36,6 +36,11 @@ export type ProjectPost = {
   projectName: string;
   /** The command center's kind: event, news, article, story, goal, update, partner. Sections split on it. */
   kind: string;
+  /**
+   * The happening the post is about (command-center `moments.slug`, read API since command-center #15), shared by
+   * every site's copy of a cross-posted event; null when the post has none.
+   */
+  moment: string | null;
   /** What the post is, as a word: Event, News, Article, Story, Goal, Update, Partner. (A post's `label` means a
    * prize, a time or a tag depending on the site, so it is not used as the type.) */
   type: string;
@@ -62,6 +67,7 @@ export type ProjectPost = {
 type RawPost = {
   id?: unknown;
   slug?: unknown;
+  moment?: unknown;
   kind?: unknown;
   title?: unknown;
   summary?: unknown;
@@ -238,6 +244,7 @@ export function normalizeProjectPosts(
       project,
       projectName: projectName(project),
       kind: kind || 'post',
+      moment: /^[a-z0-9-]+$/.test(text(raw.moment)) ? text(raw.moment) : null,
       type: KIND_LABELS[kind] ?? 'Post',
       title,
       summary: text(raw.summary),
@@ -269,16 +276,28 @@ export function sortProjectPosts(posts: ProjectPost[]): ProjectPost[] {
 }
 
 /**
- * The same post cross-posted to several sites comes back once per site, each copy with its own id. On Design Bakery
- * everything shows, so copies with the same kind, date and title are one post: the copy from the project listed
- * first wins (design-bakery first by default). Order is kept.
+ * Which copies are one post. A cross-posted event comes back once per site, each copy with its own id and often its
+ * own title ("Best Overall at GISMO" on NYC Map Agent, "NYC Map Agent at the GISMO GeoAI Hackathon" on Octo), so
+ * copies of the same moment, kind and date are one; a recurring event on two dates stays two. Articles about one
+ * moment can be different pieces (Design Bakery's and Octo's on Black October), so an article also needs the same
+ * title. Without a moment, the same kind, date and title.
+ */
+export function crossPostKey(p: ProjectPost): string {
+  const title = p.title.trim().toLowerCase();
+  if (!p.moment) return `t|${p.kind}|${p.date ?? ''}|${title}`;
+  return `m|${p.moment}|${p.kind}|${p.date ?? ''}${p.kind === 'article' ? `|${title}` : ''}`;
+}
+
+/**
+ * On Design Bakery every site's posts show, so cross-posted copies are merged (`crossPostKey`): the copy from the
+ * project listed first wins (design-bakery first by default). Order is kept.
  */
 export function dedupeProjectPosts(posts: ProjectPost[], projectOrder: string[]): ProjectPost[] {
   const rank = (p: ProjectPost) => {
     const i = projectOrder.indexOf(p.project);
     return i < 0 ? projectOrder.length : i;
   };
-  const key = (p: ProjectPost) => `${p.kind}|${p.date ?? ''}|${p.title.trim().toLowerCase()}`;
+  const key = crossPostKey;
   const best = new Map<string, ProjectPost>();
   for (const post of posts) {
     const held = best.get(key(post));

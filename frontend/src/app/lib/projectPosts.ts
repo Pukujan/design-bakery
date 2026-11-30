@@ -22,6 +22,7 @@ function withDefaults(post: ProjectPost): ProjectPost {
     ...post,
     slug: post.slug ?? null,
     kind: post.kind ?? 'post',
+    moment: post.moment ?? null,
     body: post.body ?? '',
     label: post.label ?? '',
     imageCaption: post.imageCaption ?? '',
