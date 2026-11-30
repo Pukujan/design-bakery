@@ -1,19 +1,26 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Play } from 'lucide-react';
 import { Article } from '@/modules/lab/Article';
 import { parseJournalBody, type BodyBlock } from '@/lib/journalBody';
+import { anchorAllocator, plainHeading } from '@/lib/headingAnchors';
+import { Accent, Figure, Reveal } from './story/StoryParts';
 import type { ProjectPost } from '@/lib/latestFeed';
 import './journal.css';
 
 const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, '');
 
-function Quote({ block }: { block: Extract<BodyBlock, { type: 'quote' }> }) {
+/** How a story is laid out: an event leads with the room, an article with the argument, news with the facts. */
+export type StoryLayout = 'event' | 'article' | 'news';
+
+function Quote({ block, layout }: { block: Extract<BodyBlock, { type: 'quote' }>; layout: StoryLayout }) {
   return (
-    <figure className="journal-quote">
-      <blockquote>{block.text}</blockquote>
+    <figure className={`journal-quote journal-quote-${layout}`}>
+      <blockquote>
+        <Accent text={block.text} />
+      </blockquote>
       <figcaption className="lab-mono">
-        <b>{block.name}</b>
-        {block.role ? ` · ${block.role}` : ''}
+        — <b>{block.name}</b>
+        {block.role ? `, ${block.role}` : ''}
       </figcaption>
     </figure>
   );
@@ -25,12 +32,12 @@ function Gallery({ block }: { block: Extract<BodyBlock, { type: 'gallery' }> }) 
       {block.photos.map((photo) => (
         <figure key={photo.url}>
           <div className="journal-photo">
-            <img src={photo.url} alt={photo.caption} loading="lazy" decoding="async" />
+            <img src={photo.url} alt={photo.caption || 'Generated image'} loading="lazy" decoding="async" />
           </div>
           {photo.caption || photo.credit ? (
             <figcaption className="lab-mono">
-              {photo.caption}
-              {photo.credit ? <span> · {photo.credit}</span> : null}
+              <span>{photo.caption}</span>
+              {photo.credit ? <span>{photo.credit}</span> : null}
             </figcaption>
           ) : null}
         </figure>
@@ -45,29 +52,76 @@ function Stats({ block }: { block: Extract<BodyBlock, { type: 'stats' }> }) {
       {block.stats.map((stat) => (
         <div key={stat.label}>
           <dt className="lab-mono">{stat.label}</dt>
-          <dd>{stat.value}</dd>
+          <dd>
+            <Figure value={stat.value} />
+          </dd>
         </div>
       ))}
     </dl>
   );
 }
 
+/** The winner or "also" card on an event page. */
+function Card({ block }: { block: Extract<BodyBlock, { type: 'card' }> }) {
+  return (
+    <aside className="journal-card">
+      <div>
+        {block.kicker ? <p className="lab-mono journal-card-kicker">{block.kicker}</p> : null}
+        <h3>
+          <Accent text={block.title} />
+        </h3>
+        {block.text ? <p className="journal-card-text">{block.text}</p> : null}
+      </div>
+      {block.figure ? (
+        <div>
+          <p className="journal-card-figure">
+            <Figure value={block.figure} />
+          </p>
+          {block.figureLabel ? <p className="lab-mono journal-card-kicker">{block.figureLabel}</p> : null}
+        </div>
+      ) : null}
+    </aside>
+  );
+}
+
+/** The `##` headings of a body with the anchors the article renderer gives them, for an article's section list. */
+export function headingsOf(body: string): { text: string; id: string }[] {
+  const next = anchorAllocator();
+  return parseJournalBody(body)
+    .filter((b): b is Extract<BodyBlock, { type: 'markdown' }> => b.type === 'markdown')
+    .flatMap((b) => [...b.text.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1].trim()))
+    .map((text) => ({ text: plainHeading(text), id: next(text) }));
+}
+
+const WIDE = new Set<BodyBlock['type']>(['stats', 'gallery']);
+
 /**
- * A Journal post's body in the story page's blocks (TASK-DB-0170): markdown in the article type, pull quotes with
- * who said them, photos and galleries with caption and credit, and the big-number stats band.
+ * A Journal post's body in the story page's blocks (TASK-DB-0170): markdown in the article type (its `##` headings as
+ * section heads, its lists as numbered rows on an event), pull quotes with who said them, photos and galleries with
+ * caption and credit, the big-number stats band and the winner card. Each block rises in as it scrolls into view. On an
+ * event page, stats and photos run wider than the text column.
  */
-export function JournalStory({ body }: { body: string }) {
+export function JournalStory({ body, layout }: { body: string; layout: StoryLayout }) {
   const blocks = useMemo(() => parseJournalBody(body), [body]);
   return (
-    <div className="journal-story">
+    <div className={`journal-story journal-story-${layout}`}>
       {blocks.map((block, i) => {
-        if (block.type === 'quote') return <Quote key={i} block={block} />;
-        if (block.type === 'gallery') return <Gallery key={i} block={block} />;
-        if (block.type === 'stats') return <Stats key={i} block={block} />;
+        const width = layout === 'event' ? (WIDE.has(block.type) ? 'story-wide' : 'story-col') : undefined;
+        let inner: ReactNode;
+        if (block.type === 'quote') inner = <Quote block={block} layout={layout} />;
+        else if (block.type === 'gallery') inner = <Gallery block={block} />;
+        else if (block.type === 'stats') inner = <Stats block={block} />;
+        else if (block.type === 'card') inner = <Card block={block} />;
+        else
+          inner = (
+            <div className="post-body journal-markdown">
+              <Article source={block.text} flow={false} />
+            </div>
+          );
         return (
-          <div key={i} className="post-body journal-markdown">
-            <Article source={block.text} flow={false} />
-          </div>
+          <Reveal key={i} className={width}>
+            {inner}
+          </Reveal>
         );
       })}
     </div>

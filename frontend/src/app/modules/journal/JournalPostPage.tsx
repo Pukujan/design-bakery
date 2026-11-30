@@ -1,19 +1,23 @@
 import { Link, useParams } from 'react-router-dom';
 import { useProjectPosts } from '@/lib/projectPosts';
 import { sectionOf } from '@/lib/latestFeed';
-import { JournalSources, JournalStory, JournalTalks } from './JournalBlocks';
 import { PageSeo } from '@/seo/PageSeo';
 import { SITE_NAME } from '@/seo/siteSeoDefaults';
-import { MentionText, projectPostDate } from './JournalRow';
+import { ArticleStory } from './story/ArticleStory';
+import { EventStory } from './story/EventStory';
+import { NewsStory } from './story/NewsStory';
+import { plainText, ReadingProgress } from './story/StoryParts';
 import '@/modules/lab/lab.css';
 import '@/modules/blog/public/list/writing.css';
 import '@/modules/lab/post.css';
+import './journal.css';
+import './story/story.css';
 
 /**
- * /journal/<project>/<slug> (TASK-DB-0170): a Journal post whose project has no post page of its own (Design
- * Bakery's own posts, Owlswift's until its pages exist). The body follows the conventions shared with the command
- * center (`JournalStory`): markdown, pull quotes, photos and galleries, the stats band; then talk cards and sources.
- * The layout around it waits for the owner's pick on the story-page board. Back goes to its part of the Journal.
+ * /journal/<project>/<slug> (TASK-DB-0170): a Journal story, laid out by what it is (the owner's picks on the
+ * story-page board): an event leads with the room (EventStory), an article with the argument (ArticleStory), news,
+ * stories, updates and goals with the facts (NewsStory). Bodies follow the conventions shared with the command center
+ * (`lib/journalBody.ts`). Back goes to the post's tab of the Journal.
  */
 export function JournalPostPage() {
   const { project, slug } = useParams<{ project: string; slug: string }>();
@@ -33,31 +37,21 @@ export function JournalPostPage() {
     );
   }
 
-  const meta = [post.projectName, post.type, projectPostDate(post)].filter(Boolean).join(' · ');
+  const Layout = post.kind === 'event' ? EventStory : post.kind === 'article' ? ArticleStory : NewsStory;
   return (
-    <article className="writing post">
+    <article className="journal-post">
       <PageSeo
-        title={`${post.title} | ${SITE_NAME}`}
-        description={post.summary || post.title}
+        title={`${plainText(post.title)} | ${SITE_NAME}`}
+        description={post.summary || plainText(post.title)}
         canonicalPath={`/journal/${post.project}/${post.slug}`}
         ogImage={post.imageUrl ?? undefined}
-        imageAlt={post.title}
+        imageAlt={post.imageCaption || plainText(post.title)}
       />
-      <Link to={back} className="post-back lab-mono">
+      <ReadingProgress />
+      <Link to={back} className="story-back lab-mono">
         ← Journal
       </Link>
-      <p className="writing-kicker lab-mono">{meta}</p>
-      <h1 className="post-title">{post.title}</h1>
-      {post.summary ? <MentionText text={post.summary} post={post} className="post-lede" /> : null}
-      {post.imageUrl ? (
-        <figure className="journal-cover">
-          <img className="post-cover" src={post.imageUrl} alt={post.imageCaption || 'Generated image'} decoding="async" />
-          {post.imageCaption ? <figcaption className="lab-mono">{post.imageCaption}</figcaption> : null}
-        </figure>
-      ) : null}
-      {post.body ? <JournalStory body={post.body} /> : null}
-      <JournalTalks links={post.links} />
-      <JournalSources links={post.links} />
+      <Layout post={post} posts={posts} />
     </article>
   );
 }

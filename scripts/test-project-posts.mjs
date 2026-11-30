@@ -10,7 +10,7 @@ import {
   resolveBody,
   dedupeProjectPosts,
 } from '../backend/src/commandCenter/projectPosts.ts';
-import { parseJournalBody, parseStats } from '../frontend/src/app/lib/journalBody.ts';
+import { parseJournalBody, parseStats, splitAccent, splitFigure } from '../frontend/src/app/lib/journalBody.ts';
 import { linkMentions, mergeFeed, projectPostHref, projectPostToFeedItem, sectionOf } from '../frontend/src/app/lib/latestFeed.ts';
 
 // Unset: the command center's own read API, no key. `off` or a bad address: no config, empty list, no request.
@@ -70,10 +70,15 @@ assert.deepEqual(
 );
 assert.equal(octo[1].datePrecision, 'month');
 assert.deepEqual(octo[0].mentions, [
-  { name: 'Ada Example', url: 'https://www.linkedin.com/in/ada-example' },
-  { name: 'Club', url: 'https://octo.example/partners/club' },
-  { name: 'No Link', url: null },
+  { name: 'Ada Example', url: 'https://www.linkedin.com/in/ada-example', kind: 'person' },
+  { name: 'Club', url: 'https://octo.example/partners/club', kind: 'partner' },
+  { name: 'No Link', url: null, kind: 'person' },
 ]);
+assert.deepEqual(
+  normalizeProjectPosts('octo', { posts: [{ id: 1, title: 't', venue: 'NYU Bobst Library', mentions: [{ name: 'Benny Szeghy', role: 'Mentor', org: 'GISMO NYC' }] }] })[0],
+  { ...normalizeProjectPosts('octo', { posts: [{ id: 1, title: 't' }] })[0], venue: 'NYU Bobst Library', mentions: [{ name: 'Benny Szeghy', url: null, role: 'Mentor', org: 'GISMO NYC' }] },
+  'venue and a mention\'s role and organisation pass through',
+);
 assert.deepEqual(octo[1].mentions, []);
 assert.equal(
   normalizeProjectPosts('owlswift', { posts: [{ id: 1, title: 'x', mentions: [{ name: 'P', url: '/people/p' }] }] })[0].mentions[0].url,
@@ -203,6 +208,9 @@ assert.deepEqual(blocks[2].photos, [
 assert.deepEqual(blocks[4].photos, [{ url: 'https://x/c.jpg', caption: 'Alone', credit: '' }]);
 assert.deepEqual(blocks[5].stats.map((x) => x.value), ['17', '6 of 8', '472']);
 assert.deepEqual(parseStats('bad ;; 3 | ok'), [{ value: '3', label: 'ok' }]);
+assert.deepEqual(parseJournalBody('![NYC Map Agent · the map you can ask · Project art](https://x/d.jpg)')[0].photos[0], {
+  url: 'https://x/d.jpg', caption: 'NYC Map Agent · the map you can ask', credit: 'Project art',
+});
 assert.deepEqual(parseJournalBody('> quote — Name')[0], { type: 'quote', text: 'quote', name: 'Name', role: '' });
 assert.deepEqual(parseJournalBody(''), []);
 // Pictures on the command center's host become absolute; Octo's own links point at their Journal pages here.
@@ -241,5 +249,15 @@ const deduped = dedupeProjectPosts(
   ['design-bakery', 'octo', 'nyc-map-agent', 'owlswift'],
 );
 assert.deepEqual(deduped.map((p) => p.id), ['d', 'o', 'w'], 'same kind, date and title is one post; the Design Bakery copy wins; order kept');
+
+// Event-page pieces: the winner or "also" card, and the lime serif word in titles, quotes and figures.
+assert.deepEqual(parseJournalBody(':::card Also winning that day | ShadeQueue | Trees for shade. | 50 vs 230 | Same shade :::')[0], {
+  type: 'card', kicker: 'Also winning that day', title: 'ShadeQueue', text: 'Trees for shade.', figure: '50 vs 230', figureLabel: 'Same shade',
+});
+assert.equal(parseJournalBody(':::card only kicker :::')[0].type, 'markdown', 'a card needs a title');
+assert.deepEqual(splitAccent('Best Overall at *GISMO*'), { before: 'Best Overall at ', accent: 'GISMO', after: '' });
+assert.deepEqual(splitAccent('No accent'), { before: 'No accent', accent: '', after: '' });
+assert.deepEqual(splitFigure('6 of 8'), { before: '6', accent: 'of', after: '8' });
+assert.deepEqual(splitFigure('472'), { before: '472', accent: '', after: '' });
 
 console.log('Project posts checks passed.');

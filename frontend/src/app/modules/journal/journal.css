@@ -23,6 +23,12 @@
   margin-top: 0;
 }
 
+.journal-gallery figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
 .journal-cover figcaption,
 .journal-gallery figcaption {
   margin-top: 0.6rem;
@@ -110,7 +116,7 @@
 }
 
 .journal-gallery-1 .journal-photo {
-  aspect-ratio: auto;
+  aspect-ratio: 16 / 9;
 }
 
 .journal-photo img {
@@ -121,10 +127,8 @@
 
 .journal-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 1.5rem;
-  margin: 2.5rem 0;
-  padding: 1.5rem 0;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  margin: 4rem 0;
   border-top: 1px solid var(--lab-line);
   border-bottom: 1px solid var(--lab-line);
 }
@@ -133,6 +137,12 @@
   display: flex;
   flex-direction: column-reverse;
   gap: 0.6rem;
+  padding: 2rem 1.2rem;
+  border-right: 1px solid var(--lab-line);
+}
+
+.journal-stats div:last-child {
+  border-right: 0;
 }
 
 .journal-stats dt {
@@ -144,10 +154,52 @@
   font-family: var(--lab-display);
   font-weight: 800;
   font-stretch: 75%;
-  font-size: clamp(2.6rem, 5.5vw, 4.4rem);
+  font-size: clamp(3rem, 7vw, 5.5rem);
   line-height: 0.9;
-  letter-spacing: -0.03em;
-  color: var(--lab-accent);
+  color: var(--lab-paper);
+}
+
+/* The winner or "also" card on an event page. */
+.journal-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  align-items: center;
+  margin: 4rem 0;
+  padding: 2rem;
+  border: 1px solid var(--lab-line);
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.03);
+}
+
+.journal-card h3 {
+  margin: 0.6rem 0 1rem;
+  font-family: var(--lab-display);
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: 2.2rem;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.journal-card-kicker {
+  margin: 0;
+  color: var(--lab-muted);
+}
+
+.journal-card-text {
+  margin: 0;
+  color: #e6e2d8;
+  line-height: 1.55;
+}
+
+.journal-card-figure {
+  margin: 0 0 0.8rem;
+  font-family: var(--lab-display);
+  font-weight: 800;
+  font-stretch: 75%;
+  font-size: clamp(3.4rem, 6vw, 5rem);
+  line-height: 0.85;
 }
 
 .journal-talks {
@@ -218,5 +270,19 @@
   .journal-gallery-2,
   .journal-gallery-3 {
     grid-template-columns: 1fr;
+  }
+
+  .journal-stats div {
+    border-right: 0;
+    border-bottom: 1px solid var(--lab-line);
+  }
+
+  .journal-stats div:last-child {
+    border-bottom: 0;
+  }
+
+  .journal-card {
+    grid-template-columns: 1fr;
+    padding: 1.4rem;
   }
 }

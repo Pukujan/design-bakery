@@ -27,7 +27,9 @@ export type ProjectPost = {
   imageCaption: string;
   url: string | null;
   /** People and partners the post names, with their public link or null. */
-  mentions: { name: string; url: string | null }[];
+  mentions: { name: string; url: string | null; kind?: string; role?: string; org?: string }[];
+  /** Where an event took place, when the command center gives it. */
+  venue: string;
 };
 
 export type FeedBlog = {
@@ -109,7 +111,7 @@ export function projectPostToFeedItem(post: ProjectPost): FeedItem {
     key: `project-${post.project}-${post.id}`,
     tag: post.projectName,
     type: post.type,
-    title: post.title,
+    title: post.title.replace(/\*([^*]+)\*/g, '$1'),
     summary: post.summary,
     imageUrl: post.imageUrl,
     href,

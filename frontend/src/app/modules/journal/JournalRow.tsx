@@ -55,7 +55,8 @@ export function PostLink({ href, className, children }: { href: string; classNam
  */
 export function JournalRow({ post, index, showLabel = false }: { post: ProjectPost; index: number; showLabel?: boolean }) {
   const href = projectPostHref(post);
-  const title = <FlowText as="span" text={post.title}>{post.title}</FlowText>;
+  const plain = post.title.replace(/\*([^*]+)\*/g, '$1');
+  const title = <FlowText as="span" text={plain}>{plain}</FlowText>;
   const tag = showLabel && post.label ? `${post.projectName} · ${post.label}` : `${post.projectName} · ${post.type}`;
   return (
     <div className="writing-row writing-row-static writing-row-tagged">
