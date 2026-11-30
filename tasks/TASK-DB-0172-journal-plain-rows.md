@@ -32,3 +32,26 @@ Blocked/uncertain:
 
 Next:
 - Owner looks at the before/after; on their yes merge and check /journal on www.
+
+### 2026-11-30 19:59:54 UTC — claude-opus-5.5
+
+<!-- continuity:checkpoint {"agent":"claude-opus-5.5","blocked":["Merge waits for the owner."],"changed":["JournalRow, latestFeed sectionOf, LabLatest, JournalPostPage, tests, routes doc, task file"],"completed":["Review fixes: titles in one column (no FlowText in rows); News only news, Articles articles and stories, goals/updates/partners in no tab or strip; stories in the article layout"],"decisions":["no new decisions"],"evidence":["tsc, typecheck, eslint, test:project-posts, test:homepage-content, orphans pass; check-bloat clean; re-shot all three tabs at 1440 and 390 px (Events 65, News 10, Articles 10)."],"evidence_class":"observed","next_action":"Owner looks; on their yes merge PR #275 and check /journal on www.","protocol_version":"0.1.0-draft","schema":"project-continuity.checkpoint.v1","task_id":"DB-0172","timestamp":"2026-11-30T19:59:54Z"} -->
+<!-- continuity:checkpoint-operation {"payload_sha256":"da5bf136860efe6877af3a31eeb328039a17faad828112d180636b3070217af2","request_id":"70e5d49cd5e04502badcfb1b04e21971","schema":"project-continuity.checkpoint-operation.v1","task_id":"DB-0172"} -->
+
+Completed:
+- Review fixes: titles in one column (no FlowText in rows); News only news, Articles articles and stories, goals/updates/partners in no tab or strip; stories in the article layout
+
+Evidence:
+- tsc, typecheck, eslint, test:project-posts, test:homepage-content, orphans pass; check-bloat clean; re-shot all three tabs at 1440 and 390 px (Events 65, News 10, Articles 10).
+
+Decisions:
+- no new decisions
+
+Changed:
+- JournalRow, latestFeed sectionOf, LabLatest, JournalPostPage, tests, routes doc, task file
+
+Blocked/uncertain:
+- Merge waits for the owner.
+
+Next:
+- Owner looks; on their yes merge PR #275 and check /journal on www.
