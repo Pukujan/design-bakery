@@ -9,6 +9,7 @@ import {
   parseSiteUrls,
   resolveBody,
   dedupeProjectPosts,
+  crossPostKey,
 } from '../backend/src/commandCenter/projectPosts.ts';
 import { creditLine, creditName, parseJournalBody, parseStats, splitAccent, splitFigure } from '../frontend/src/app/lib/journalBody.ts';
 import { linkMentions, mergeFeed, projectPostHref, projectPostToFeedItem, sectionOf } from '../frontend/src/app/lib/latestFeed.ts';
@@ -260,5 +261,29 @@ assert.equal(creditLine('', ['Photo: Kristin Scholten', 'Photo by Daytona']), 'P
 assert.equal(creditLine('Photo: A', ['Photo: A', 'Photo: B']), 'Photos by A and B.');
 assert.equal(creditLine('Photo: A', ['Photo: B', 'Photo: C']), 'Top photo by A. Other photos by B and C.');
 assert.equal(creditLine('', []), '');
+
+// Merging by moment (command-center #15): copies of one happening under different titles are one post, the Design
+// Bakery copy wins; a recurring event on two dates stays two; two different articles on one moment stay two.
+const order = ['design-bakery', 'octo', 'nyc-map-agent', 'owlswift'];
+const at = (project, id, title, extra = {}) =>
+  normalizeProjectPosts(project, { posts: [{ id, title, kind: 'event', date: '2026-11-14', moment: 'gismo-best-overall', ...extra }] })[0];
+const gismo = dedupeProjectPosts(
+  [
+    at('nyc-map-agent', 'n', 'Best Overall at GISMO'),
+    at('design-bakery', 'd', 'Best Overall at the GISMO NYC GeoAI Hackathon'),
+    at('octo', 'o', 'NYC Map Agent at the GISMO GeoAI Hackathon'),
+    at('nyc-map-agent', 'j1', 'BetaNYC Jelly Session', { moment: null, date: '2026-12-10' }),
+    at('nyc-map-agent', 'j2', 'BetaNYC Jelly Session', { moment: null, date: '2026-12-17' }),
+    at('nyc-map-agent', 'r1', 'Monthly meetup', { moment: 'monthly', date: '2026-10-01' }),
+    at('octo', 'r2', 'Monthly meetup', { moment: 'monthly', date: '2026-11-01' }),
+    at('design-bakery', 'a1', 'What October taught a studio', { kind: 'article', moment: 'black-october', date: '2026-11-30' }),
+    at('octo', 'a2', 'Black October: the month AI keys became the target', { kind: 'article', moment: 'black-october', date: '2026-11-30' }),
+    at('octo', 'g1', 'NYC Map Agent at the GISMO GeoAI Hackathon', { kind: 'news' }),
+  ],
+  order,
+);
+assert.deepEqual(gismo.map((p) => p.id), ['d', 'j1', 'j2', 'r1', 'r2', 'a1', 'a2', 'g1']);
+assert.equal(at('octo', 'x', 'T', { moment: 'Bad Moment!' }).moment, null, 'a malformed moment is ignored');
+assert.notEqual(crossPostKey(at('octo', 'x', 'A')), crossPostKey(at('octo', 'y', 'A', { moment: null })), 'no moment falls back to title and date');
 
 console.log('Project posts checks passed.');
