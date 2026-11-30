@@ -1,17 +1,68 @@
-/* The Journal (TASK-DB-0170): Writing's text topic buttons as the three tabs, each with its count in mono. */
+/* The Journal list (TASK-DB-0170, plain rows per the owner on 2026-11-30): body-font tabs; plain month headings;
+   each row a date and a title, the whole row a link. Nothing in mono, nothing in capitals, no labels. */
 .journal-tabs .writing-topic {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.4rem;
   font-size: 1.15rem;
 }
 
-.journal-count {
-  color: var(--lab-muted);
+.journal-month {
+  margin-top: clamp(2.5rem, 6vh, 3.5rem);
 }
 
-.journal-tabs .writing-topic[aria-pressed='true'] .journal-count {
+.journal-month-heading {
+  margin: 0;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--lab-line);
+  color: var(--lab-muted);
+  font-family: var(--lab-display);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.journal-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journal-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.25rem 1.5rem;
+  align-items: baseline;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  color: var(--lab-paper);
+  text-decoration: none;
+  transition: padding-left 0.3s, color 0.2s;
+}
+
+a.journal-row:hover {
+  padding-left: 0.6rem;
   color: var(--lab-accent);
+}
+
+.journal-row-date {
+  color: var(--lab-muted);
+  font-size: 1rem;
+}
+
+.journal-row-title {
+  font-family: var(--lab-display);
+  font-weight: 700;
+  font-stretch: 85%;
+  font-size: clamp(1.45rem, 3vw, 2.1rem);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+
+@media (max-width: 640px) {
+  .journal-row {
+    grid-template-columns: 1fr;
+  }
+
+  .journal-row-date:empty {
+    display: none;
+  }
 }
 
 /* A Journal story's blocks (TASK-DB-0170): conventions shared with the command center. */

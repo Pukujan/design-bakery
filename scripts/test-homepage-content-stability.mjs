@@ -304,6 +304,8 @@ for (const label of ['Events', 'News', 'Articles']) {
   assert.ok(journalSource.includes(`label: '${label}'`), `the Journal has a ${label} tab`);
 }
 assert.ok(journalSource.includes('/journal?tab='), 'the Journal tab lives in the address');
+const journalRowSource = await readFile(new URL('./frontend/src/app/modules/journal/JournalRow.tsx', root), 'utf8');
+assert.ok(!/lab-mono/.test(journalSource + journalRowSource), 'Journal list rows and tabs carry no mono label text');
 const storySource = await readFile(new URL('./frontend/src/app/modules/journal/JournalPostPage.tsx', root), 'utf8');
 assert.ok(
   storySource.includes("post.kind === 'event' ? EventStory : post.kind === 'article' ? ArticleStory : NewsStory"),

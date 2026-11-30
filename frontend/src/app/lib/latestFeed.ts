@@ -146,24 +146,38 @@ export function mergeFeed(blogs: FeedItem[], projects: FeedItem[], limit = 5, mi
   return top.sort((a, b) => all.indexOf(a) - all.indexOf(b));
 }
 
-export type TextPart = { text: string; url: string | null };
+/** "Jan 27" for a post dated to the day; nothing for a month or a year (the month heading says it). */
+export function shortDate(post: Pick<ProjectPost, 'date' | 'datePrecision'>): string {
+  if (!post.date || post.datePrecision !== 'day') return '';
+  const at = new Date(`${post.date}T00:00:00Z`);
+  if (Number.isNaN(at.getTime())) return '';
+  return at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+
+export type MonthGroup<T> = { key: string; heading: string; posts: T[] };
 
 /**
- * A summary split so each name it mentions can be its own link (people are named with their LinkedIn).
- * Longer names first, so "Jenny Liu" wins over "Jenny"; names without a link stay plain text.
+ * A Journal list in plain month groups ("January 2027"), in the order the posts come (newest first); posts without a
+ * date go last, under "Not dated".
  */
-export function linkMentions(text: string, mentions: { name: string; url: string | null }[]): TextPart[] {
-  const named = mentions.filter((m) => m.url && m.name).sort((a, b) => b.name.length - a.name.length);
-  let parts: TextPart[] = [{ text, url: null }];
-  for (const mention of named) {
-    parts = parts.flatMap((part) => {
-      if (part.url || !part.text.includes(mention.name)) return [part];
-      return part.text
-        .split(mention.name)
-        .flatMap((piece, i) => (i === 0 ? [piece] : [mention.name, piece]))
-        .map((piece, i) => ({ text: piece, url: i % 2 === 1 ? mention.url : null }))
-        .filter((p) => p.text);
-    });
+export function groupByMonth<T extends Pick<ProjectPost, 'date'>>(posts: T[]): MonthGroup<T>[] {
+  const groups: MonthGroup<T>[] = [];
+  const undated: T[] = [];
+  for (const post of posts) {
+    const month = /^(\d{4})-(\d{2})/.exec(post.date ?? '');
+    if (!month) {
+      undated.push(post);
+      continue;
+    }
+    const key = `${month[1]}-${month[2]}`;
+    let group = groups.find((g) => g.key === key);
+    if (!group) {
+      const heading = new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      group = { key, heading, posts: [] };
+      groups.push(group);
+    }
+    group.posts.push(post);
   }
-  return parts;
+  if (undated.length) groups.push({ key: 'undated', heading: 'Not dated', posts: undated });
+  return groups;
 }

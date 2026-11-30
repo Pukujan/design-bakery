@@ -8,6 +8,7 @@ Feature work resumed on the owner's direction after the DB-0102 rollback. The si
 
 ## Active
 
+- [DB-0172](../tasks/TASK-DB-0172-journal-plain-rows.md): Journal lists as plain rows (date and title under plain month headings, no mono labels); PR open for the owner.
 - [DB-0171](../tasks/TASK-DB-0171-journal-merge-by-moment.md): the Journal shows a cross-posted event once (merged by the read API's `moment`, Design Bakery's copy first); PR open for the owner.
 - [DB-0170](../tasks/TASK-DB-0170-events-news-sections.md): the Journal (`/journal`): the command-center feed as Events, News and Articles, separate from Writing (the owner's blog); post pages with sources; six-link nav that wraps on phones. Waiting for the owner's look.
 - [DB-0168](../tasks/TASK-DB-0168-about-page-latest-strip.md): `/about` holds the about text (off the homepage, About in the nav); a Latest strip after the portfolio mixes the blog with the command center's project posts; `/blogs` lists the project posts too. Project posts wait on `COMMAND_CENTER_API_URL` in `deploy/vps/.env.api`.
