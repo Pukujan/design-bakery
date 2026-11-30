@@ -6,17 +6,28 @@
 /** A post from another project, as GET /api/public/project-posts returns it. */
 export type ProjectPost = {
   id: string;
+  slug: string | null;
   project: string;
   projectName: string;
+  /** event, news, article, story, goal, update, partner */
+  kind: string;
   type: string;
   title: string;
   summary: string;
+  /** Markdown; empty when the post has none. */
+  body: string;
+  /** The post's own links: talks (`role: "talk"`) become talk cards, the rest its sources. */
+  links: { label: string; url: string; role?: string; speaker?: string; title?: string; image?: string }[];
+  /** An award, a time or a tag, depending on the site. */
+  label: string;
   date: string | null;
   datePrecision: 'day' | 'month' | 'year';
   imageUrl: string | null;
+  /** Caption and credit of the picture; empty for a generated one. */
+  imageCaption: string;
   url: string | null;
   /** People and partners the post names, with their public link or null. */
-  mentions: { name: string; url: string | null }[];
+  mentions: { name: string; url: string | null; kind?: string }[];
 };
 
 export type FeedBlog = {
@@ -73,16 +84,36 @@ export function blogToFeedItem(
   };
 }
 
+/** Which part of the Journal a command-center post belongs to: Events, News or Articles. Partner posts ("built
+ * with" cross-posts) have none. The owner's own blog (Writing) is separate and never holds these. */
+export type PostSection = 'events' | 'news' | 'articles';
+
+export function sectionOf(kind: string): PostSection | null {
+  if (kind === 'event') return 'events';
+  if (kind === 'article') return 'articles';
+  if (kind === 'news' || kind === 'story' || kind === 'update' || kind === 'goal') return 'news';
+  return null;
+}
+
+/** A post's address: its page on its own project's site, else its Journal page here, else none. */
+export function projectPostHref(post: Pick<ProjectPost, 'url' | 'project' | 'slug'>): string | null {
+  if (post.url) return post.url;
+  return post.slug ? `/journal/${post.project}/${post.slug}` : null;
+}
+
+export const isExternalHref = (href: string) => /^https?:\/\//.test(href);
+
 export function projectPostToFeedItem(post: ProjectPost): FeedItem {
+  const href = projectPostHref(post);
   return {
     key: `project-${post.project}-${post.id}`,
     tag: post.projectName,
     type: post.type,
-    title: post.title,
+    title: post.title.replace(/\*([^*]+)\*/g, '$1'),
     summary: post.summary,
     imageUrl: post.imageUrl,
-    href: post.url,
-    external: Boolean(post.url),
+    href,
+    external: Boolean(href && isExternalHref(href)),
     at: timeOf(post.date),
     project: post.project,
   };

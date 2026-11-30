@@ -295,6 +295,26 @@ assert.ok(!labHomeSource.includes('<LabAbout'), 'the homepage no longer shows th
 assert.ok(aboutPageSource.includes('<LabAbout'), '/about shows the about section');
 assert.match(appSource, /path="\/about" element=\{<AboutPage \/>\}/, '/about is routed inside the lab stage');
 assert.match(labHeaderSource, /<Link to="\/about">About<\/Link>/, 'the nav links /about');
+// The Journal (TASK-DB-0170): the command-center feed in its own section, in the nav and the Latest strip; Writing
+// stays the owner's personal blog and reads no project posts.
+assert.ok(labHeaderSource.includes('<Link to="/journal">Journal</Link>'), 'the nav links /journal');
+assert.ok(appSource.includes('path="/journal"') && appSource.includes('path="/journal/:project/:slug"'), '/journal is routed');
+const journalSource = await readFile(new URL('./frontend/src/app/modules/journal/JournalPage.tsx', root), 'utf8');
+for (const label of ['Events', 'News', 'Articles']) {
+  assert.ok(journalSource.includes(`label: '${label}'`), `the Journal has a ${label} tab`);
+}
+assert.ok(journalSource.includes('/journal?tab='), 'the Journal tab lives in the address');
+const storySource = await readFile(new URL('./frontend/src/app/modules/journal/JournalPostPage.tsx', root), 'utf8');
+assert.ok(
+  storySource.includes("post.kind === 'event' ? EventStory : post.kind === 'article' ? ArticleStory : NewsStory"),
+  'a story is laid out by kind: events lead with the room, articles with the argument, the rest with the facts',
+);
+const writingSource = await readFile(new URL('./frontend/src/app/modules/blog/public/list/BlogListPage.tsx', root), 'utf8');
+assert.ok(!/projectPosts|useSectionPosts|latestFeed/.test(writingSource), 'Writing shows the blog only');
+const latestSource = await readFile(new URL('./frontend/src/app/modules/lab/LabLatest.tsx', root), 'utf8');
+for (const path of ['/journal', '/blogs']) {
+  assert.ok(latestSource.includes(`pathTo('${path}')`), `the Latest strip links ${path}`);
+}
 const order = ['<LabWork />', '<LabExperience />', '<LabLatest />'].map((tag) => labHomeSource.indexOf(tag));
 assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2], 'the latest strip comes after the portfolio');
 

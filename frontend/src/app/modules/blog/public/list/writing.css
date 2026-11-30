@@ -162,17 +162,7 @@
   }
 }
 
-/* Posts from the owner's other projects (TASK-DB-0168), under the blog's own rows. */
-.writing-projects {
-  margin-top: clamp(3.5rem, 9vh, 5.5rem);
-}
-
-.writing-projects .writing-kicker {
-  padding-bottom: 1rem;
-  border-bottom: 1px solid rgb(255 255 255 / 0.1);
-  font-weight: 400;
-}
-
+/* A Journal row (TASK-DB-0170): project and kind in the accent above the title. */
 .writing-project {
   grid-column: 3;
   grid-row: 1;
@@ -180,7 +170,7 @@
   color: var(--lab-accent);
 }
 
-.writing-projects .writing-name {
+.writing-row-tagged .writing-name {
   grid-row: 2;
 }
 
@@ -196,7 +186,7 @@
     padding-top: 0;
   }
 
-  .writing-projects .writing-name {
+  .writing-row-tagged .writing-name {
     grid-row: auto;
   }
 }

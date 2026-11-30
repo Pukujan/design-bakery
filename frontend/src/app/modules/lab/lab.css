@@ -111,10 +111,24 @@
   color: var(--lab-accent);
 }
 
-/* Five links (About joined in TASK-DB-0168): on the narrowest phones the gap tightens so Contact stays on screen. */
-@media (max-width: 400px) {
+/* Six links (About in TASK-DB-0168, Journal in TASK-DB-0170): on phones and small tablets they wrap onto a
+   second right-aligned line beside the logo, so every link stays one tap away with no menu. */
+@media (max-width: 760px) {
+  .lab-bar {
+    align-items: flex-start;
+  }
+
   .lab-nav {
-    gap: 0.6rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.7rem 1rem;
+    max-width: 17.5rem;
+    padding-top: 0.55rem;
+  }
+
+  .lab-nav a {
+    padding: 0.4rem 0.5rem;
+    margin: -0.4rem -0.5rem;
   }
 }
 

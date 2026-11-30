@@ -38,6 +38,14 @@ export const ABOUT_PAGE_SEO: PageSeoConfig = {
   imageAlt: `About ${SITE_NAME}`,
 };
 
+export const JOURNAL_PAGE_SEO: PageSeoConfig = {
+  title: `Journal | ${SITE_NAME}`,
+  description: 'Events, news and articles from the studio and its projects: Octo, NYC Map Agent, Owlswift and more.',
+  canonicalPath: '/journal',
+  ogImage: DEFAULT_OG_IMAGE_PATH,
+  imageAlt: `Journal | ${SITE_NAME}`,
+};
+
 export const PROJECTS_PAGE_SEO: PageSeoConfig = {
   title: `Projects & Case Studies | ${SITE_NAME}`,
   description:
@@ -118,6 +126,7 @@ export const SITEMAP_STATIC_PATHS = [
   '/',
   '/about',
   '/blogs',
+  '/journal',
   EKAGAJPATRA_CASE_STUDY_PATH,
   INVEST_AI_CASE_STUDY_PATH,
   AI_AGENTS_CASE_STUDY_PATH,

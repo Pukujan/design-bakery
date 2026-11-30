@@ -34,7 +34,9 @@ Base path: **none** (`portfolioId: endtoend-engineer`). Includes top `Navigation
 | `/` | `LabHomePage` | Lab homepage: hero, what I can do with AI, selected work, experience, then the Latest strip (blog and project posts, TASK-DB-0168). |
 | `/about` | `LabAboutPage` | The about text `/admin` edits (`about-content`, `engineering_about_content`), moved off the homepage (TASK-DB-0168). |
 | `/lab` | `LabHomePage` | Alias of `/` |
-| `/blogs` | `BlogListPage` | Shared blog index; under All, the command-center project posts follow, tagged by project, each opening on its project's site |
+| `/blogs` | `BlogListPage` | Writing: the owner's personal blog only |
+| `/journal` | `JournalPage` | The command-center feed from every project (TASK-DB-0170): Events (`event`, with its label), News (`news`, `story`, `update`, `goal`) and Articles (`article`); an empty part hides |
+| `/journal/:project/:slug` | `JournalPostPage` | A Journal story, laid out by kind: `EventStory` (full-bleed photo, who was there, quote, stats, build rows, winner card), `ArticleStory` (the argument, sections, Journal posts it cites), `NewsStory` (fact sheet). Bodies follow `lib/journalBody.ts` |
 | `/blogs/:blogId` | `BlogDetailPage` | Shared blog detail page |
 
 Legacy public portfolio URLs redirect to `/` and are documented in [`routes-archive.md`](./routes-archive.md).
@@ -103,6 +105,7 @@ The lab pages share one top bar (`LabBar` in `modules/lab/LabHeader.tsx`).
 | About | `/about` |
 | Writing | `/blogs` |
 | Research | `/research` |
+| Journal | `/journal` |
 | Contact | `/contact` |
 
 **Not in public nav:** Legacy portfolios, design, admin, portfolio switcher.

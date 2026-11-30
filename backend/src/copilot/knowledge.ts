@@ -31,6 +31,7 @@ export const SITE_PAGES = [
   { path: '/#work', label: 'Projects' },
   { path: '/contact', label: 'Contact' },
   { path: '/blogs', label: 'Blog' },
+  { path: '/journal', label: 'Journal' },
   { path: '/research', label: 'Research' },
 ] as const;
 
