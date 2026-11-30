@@ -37,3 +37,26 @@ Blocked/uncertain:
 
 Next:
 - Owner looks at the Journal screenshots; on their yes merge PR #273 and check /journal and the nav on www at both widths.
+
+### 2026-11-30 13:45:01 UTC — claude-opus-5.5
+
+<!-- continuity:checkpoint {"agent":"claude-opus-5.5","blocked":["The owner sees the Journal before it ships."],"changed":["JournalPage.tsx, journal.css, JournalPostPage back link, projectPosts (unused hook removed), homepage test, task file"],"completed":["Journal parts became three tabs (Events, News, Articles) with counts, tab in the address; post back links open their tab"],"decisions":["no new decisions"],"evidence":["test:homepage-content (three tabs, tab in address), test:project-posts, typecheck, eslint, orphans pass; check-bloat clean; screenshots at 1440 and 390 px of each tab."],"evidence_class":"observed","next_action":"Owner looks at the Journal screenshots; on their yes merge PR #273 and check /journal on www at both widths.","protocol_version":"0.1.0-draft","schema":"project-continuity.checkpoint.v1","task_id":"DB-0170","timestamp":"2026-11-30T13:45:01Z"} -->
+<!-- continuity:checkpoint-operation {"payload_sha256":"7798e31ebcfd68138777e07f9825e8622ed7560b09ad0669f909da0394ef699e","request_id":"509e2effe5834579984b6acf3dd47895","schema":"project-continuity.checkpoint-operation.v1","task_id":"DB-0170"} -->
+
+Completed:
+- Journal parts became three tabs (Events, News, Articles) with counts, tab in the address; post back links open their tab
+
+Evidence:
+- test:homepage-content (three tabs, tab in address), test:project-posts, typecheck, eslint, orphans pass; check-bloat clean; screenshots at 1440 and 390 px of each tab.
+
+Decisions:
+- no new decisions
+
+Changed:
+- JournalPage.tsx, journal.css, JournalPostPage back link, projectPosts (unused hook removed), homepage test, task file
+
+Blocked/uncertain:
+- The owner sees the Journal before it ships.
+
+Next:
+- Owner looks at the Journal screenshots; on their yes merge PR #273 and check /journal on www at both widths.
