@@ -36,3 +36,26 @@ Blocked/uncertain:
 
 Next:
 - After merge and deploy, with the owner's go: one dry-run cover on the VPS, check it, then --write for all 27 and screenshot the Latest strip and /blogs.
+
+### 2026-11-30 21:22:26 UTC — claude-opus-5.5
+
+<!-- continuity:checkpoint {"agent":"claude-opus-5.5","blocked":["Running covers on the VPS (image credits, Octo uploads with production keys) waits for the owner's own go in this session."],"changed":["imagePrompt.ts, scripts/journal-covers.mjs, test-cover-prompt, CURRENT (conflict kept both), publish-kit devlog, task file"],"completed":["Rebased on main (#271 to #275); per-post scene in the hero prompt; journal-covers.mjs for the 42 imageless Journal posts"],"decisions":["no new decisions"],"evidence":["backend build, test:cover-prompt (scene), test:project-posts, test:homepage-content, typecheck, eslint, orphans pass on the rebased branch."],"evidence_class":"observed","next_action":"Owner's go: merge #272, deploy, one dry-run cover, then --write the 42 and hand the map to the command center.","protocol_version":"0.1.0-draft","schema":"project-continuity.checkpoint.v1","task_id":"DB-0169","timestamp":"2026-11-30T21:22:26Z"} -->
+<!-- continuity:checkpoint-operation {"payload_sha256":"e8071af570e214602c060763927c20dc6c60f65370f52fd2e8077b1e6de6a697","request_id":"498e91416a6d4f15b0f1ac66fc6349db","schema":"project-continuity.checkpoint-operation.v1","task_id":"DB-0169"} -->
+
+Completed:
+- Rebased on main (#271 to #275); per-post scene in the hero prompt; journal-covers.mjs for the 42 imageless Journal posts
+
+Evidence:
+- backend build, test:cover-prompt (scene), test:project-posts, test:homepage-content, typecheck, eslint, orphans pass on the rebased branch.
+
+Decisions:
+- no new decisions
+
+Changed:
+- imagePrompt.ts, scripts/journal-covers.mjs, test-cover-prompt, CURRENT (conflict kept both), publish-kit devlog, task file
+
+Blocked/uncertain:
+- Running covers on the VPS (image credits, Octo uploads with production keys) waits for the owner's own go in this session.
+
+Next:
+- Owner's go: merge #272, deploy, one dry-run cover, then --write the 42 and hand the map to the command center.
