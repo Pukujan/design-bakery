@@ -56,9 +56,7 @@ export type ProjectPost = {
   /** The post on the project's own site, or null when that site has no address yet. */
   url: string | null;
   /** People and partners the post names, each with their public link (LinkedIn, website) or a consented profile. */
-  mentions: { name: string; url: string | null; kind?: string; role?: string; org?: string }[];
-  /** Where an event took place, when the command center gives it. */
-  venue: string;
+  mentions: { name: string; url: string | null; kind?: string }[];
 };
 
 type RawPost = {
@@ -74,7 +72,6 @@ type RawPost = {
   date_precision?: unknown;
   image_url?: unknown;
   image_caption?: unknown;
-  venue?: unknown;
   url?: unknown;
   mentions?: unknown;
 };
@@ -163,7 +160,7 @@ function mentionUrl(url: string, site: string | undefined): string | null {
   }
 }
 
-/** People and partners a post names: name, link, and (when given) kind, role at the event and organisation. */
+/** People and partners a post names: name, link and kind. */
 function normalizeMentions(raw: unknown, site: string | undefined): ProjectPost['mentions'] {
   if (!Array.isArray(raw)) return [];
   const out: ProjectPost['mentions'] = [];
@@ -172,7 +169,7 @@ function normalizeMentions(raw: unknown, site: string | undefined): ProjectPost[
     if (!name) continue;
     const url = text(m?.url);
     const mention: ProjectPost['mentions'][number] = { name, url: url ? mentionUrl(url, site) : null };
-    for (const key of ['kind', 'role', 'org'] as const) if (text(m?.[key])) mention[key] = text(m?.[key]);
+    if (text(m?.kind)) mention.kind = text(m?.kind);
     out.push(mention);
   }
   return out;
@@ -253,7 +250,6 @@ export function normalizeProjectPosts(
       imageCaption: text(raw.image_caption),
       url: postUrl(raw, id, site),
       mentions: normalizeMentions(raw.mentions, site),
-      venue: text(raw.venue),
     });
   }
   return out;

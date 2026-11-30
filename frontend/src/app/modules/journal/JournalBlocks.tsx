@@ -56,31 +56,6 @@ function Stats({ block }: { block: Extract<BodyBlock, { type: 'stats' }> }) {
   );
 }
 
-/**
- * Another winner, or another story from the day: a real heading ("Kristin Scholten won *too*"), its text and one
- * figure. The card's first field (a label such as "Also winning that day") is not shown: the heading says it.
- */
-function Card({ block }: { block: Extract<BodyBlock, { type: 'card' }> }) {
-  return (
-    <aside className="journal-card">
-      <div>
-        <h3>
-          <Accent text={block.title} />
-        </h3>
-        {block.text ? <p className="journal-card-text">{block.text}</p> : null}
-      </div>
-      {block.figure ? (
-        <div>
-          <p className="journal-card-figure">
-            <Figure value={block.figure} />
-          </p>
-          {block.figureLabel ? <p className="journal-card-label">{block.figureLabel}</p> : null}
-        </div>
-      ) : null}
-    </aside>
-  );
-}
-
 /** The `##` headings of a body with the anchors the article renderer gives them, for an article's section list. */
 export function headingsOf(body: string): { text: string; id: string }[] {
   const next = anchorAllocator();
@@ -95,7 +70,7 @@ const WIDE = new Set<BodyBlock['type']>(['stats', 'gallery']);
 /**
  * A Journal post's body in the story page's blocks (TASK-DB-0170): markdown in the article type (its `##` headings as
  * section heads, its lists as numbered rows on an event), pull quotes with who said them, photos and galleries with
- * caption and credit, the big-number stats band and the winner card. Each block rises in as it scrolls into view. On an
+ * caption, and the big-number stats band. Each block rises in as it scrolls into view. On an
  * event page, stats and photos run wider than the text column.
  */
 export function JournalStory({ body, layout }: { body: string; layout: StoryLayout }) {
@@ -108,7 +83,6 @@ export function JournalStory({ body, layout }: { body: string; layout: StoryLayo
         if (block.type === 'quote') inner = <Quote block={block} layout={layout} />;
         else if (block.type === 'gallery') inner = <Gallery block={block} />;
         else if (block.type === 'stats') inner = <Stats block={block} />;
-        else if (block.type === 'card') inner = <Card block={block} />;
         else
           inner = (
             <div className="post-body journal-markdown">

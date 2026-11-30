@@ -74,11 +74,7 @@ assert.deepEqual(octo[0].mentions, [
   { name: 'Club', url: 'https://octo.example/partners/club', kind: 'partner' },
   { name: 'No Link', url: null, kind: 'person' },
 ]);
-assert.deepEqual(
-  normalizeProjectPosts('octo', { posts: [{ id: 1, title: 't', venue: 'NYU Bobst Library', mentions: [{ name: 'Benny Szeghy', role: 'Mentor', org: 'GISMO NYC' }] }] })[0],
-  { ...normalizeProjectPosts('octo', { posts: [{ id: 1, title: 't' }] })[0], venue: 'NYU Bobst Library', mentions: [{ name: 'Benny Szeghy', url: null, role: 'Mentor', org: 'GISMO NYC' }] },
-  'venue and a mention\'s role and organisation pass through',
-);
+
 assert.deepEqual(octo[1].mentions, []);
 assert.equal(
   normalizeProjectPosts('owlswift', { posts: [{ id: 1, title: 'x', mentions: [{ name: 'P', url: '/people/p' }] }] })[0].mentions[0].url,
@@ -250,11 +246,7 @@ const deduped = dedupeProjectPosts(
 );
 assert.deepEqual(deduped.map((p) => p.id), ['d', 'o', 'w'], 'same kind, date and title is one post; the Design Bakery copy wins; order kept');
 
-// Event-page pieces: the winner or "also" card, and the lime serif word in titles, quotes and figures.
-assert.deepEqual(parseJournalBody(':::card Also winning that day | ShadeQueue | Trees for shade. | 50 vs 230 | Same shade :::')[0], {
-  type: 'card', kicker: 'Also winning that day', title: 'ShadeQueue', text: 'Trees for shade.', figure: '50 vs 230', figureLabel: 'Same shade',
-});
-assert.equal(parseJournalBody(':::card only kicker :::')[0].type, 'markdown', 'a card needs a title');
+// The lime serif word in titles, quotes and headings, and the serif word in a figure.
 assert.deepEqual(splitAccent('Best Overall at *GISMO*'), { before: 'Best Overall at ', accent: 'GISMO', after: '' });
 assert.deepEqual(splitAccent('No accent'), { before: 'No accent', accent: '', after: '' });
 assert.deepEqual(splitFigure('6 of 8'), { before: '6', accent: 'of', after: '8' });

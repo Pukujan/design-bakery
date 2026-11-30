@@ -14,7 +14,6 @@ export function NewsStory({ post, posts }: { post: ProjectPost; posts: ProjectPo
   rows.push(['Project', post.projectName]);
   rows.push(['Kind', post.type]);
   if (longDate(post)) rows.push(['Date', longDate(post)]);
-  if (post.venue) rows.push(['Venue', post.venue]);
   if (post.mentions.length)
     rows.push([
       'People',

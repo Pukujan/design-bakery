@@ -141,50 +141,6 @@
   color: var(--lab-paper);
 }
 
-/* The winner or "also" card on an event page. */
-.journal-card {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2rem;
-  align-items: center;
-  margin: 4rem 0;
-  padding: 2rem;
-  border: 1px solid var(--lab-line);
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.03);
-}
-
-.journal-card h3 {
-  margin: 0.6rem 0 1rem;
-  font-family: var(--lab-display);
-  font-weight: 800;
-  font-stretch: 75%;
-  font-size: 2.2rem;
-  line-height: 0.95;
-  text-transform: uppercase;
-}
-
-.journal-card-label {
-  margin: 0;
-  color: var(--lab-muted);
-  font-size: 1.05rem;
-}
-
-.journal-card-text {
-  margin: 0;
-  color: #e6e2d8;
-  line-height: 1.55;
-}
-
-.journal-card-figure {
-  margin: 0 0 0.8rem;
-  font-family: var(--lab-display);
-  font-weight: 800;
-  font-stretch: 75%;
-  font-size: clamp(3.4rem, 6vw, 5rem);
-  line-height: 0.85;
-}
-
 .journal-talks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
@@ -277,8 +233,4 @@
     border-bottom: 0;
   }
 
-  .journal-card {
-    grid-template-columns: 1fr;
-    padding: 1.4rem;
-  }
 }

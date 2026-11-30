@@ -27,9 +27,7 @@ export type ProjectPost = {
   imageCaption: string;
   url: string | null;
   /** People and partners the post names, with their public link or null. */
-  mentions: { name: string; url: string | null; kind?: string; role?: string; org?: string }[];
-  /** Where an event took place, when the command center gives it. */
-  venue: string;
+  mentions: { name: string; url: string | null; kind?: string }[];
 };
 
 export type FeedBlog = {
