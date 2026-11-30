@@ -14,3 +14,26 @@
 **Evidence (before merge).** `test:project-posts` (parts, links, new fields), `test:homepage-content` (nav, routes, strip links, Writing reads no project posts), og-routing, copilot tools, typecheck, eslint, backend tsc and orphans pass; studio-kit check-bloat clean on `modules/journal`. Screenshots at 1440 and 390 px of `/journal`, its News part, a Journal post, the strip and `/blogs`, with real command-center draft rows through the reader on a local preview, in the session notes folder.
 
 **Not done.** Waiting for the owner's look before merge. No command-center post is published and content.design-bakery.com did not answer on 2026-11-30, so the live Journal reads "Nothing yet." until both change. The read API's `?kind=` filter is not used (the site splits on `kind` itself). Upcoming events sort first in the strip because they carry the latest dates.
+
+### 2026-11-30 13:41:20 UTC — claude-opus-5.5
+
+<!-- continuity:checkpoint {"agent":"claude-opus-5.5","blocked":["The owner sees the Journal before it ships; no command-center post is published yet."],"changed":["modules/journal (page, row, post page, css), BlogListPage restored, latestFeed parts and links, nav, strip, stage, SEO, sitemap, copilot pages, tests, routes and env docs"],"completed":["Reworked per the owner's correction: Writing back to the blog only; /journal with Events, News and Articles; post pages at /journal/<project>/<slug>; nav Journal in place of Events and News; strip links Writing and Journal"],"decisions":["no new decisions"],"evidence":["test:project-posts, test:homepage-content (Writing reads no project posts), og-routing, copilot tools, typecheck, eslint, backend tsc, orphans pass; check-bloat clean; screenshots at 1440 and 390 px."],"evidence_class":"observed","next_action":"Owner looks at the Journal screenshots; on their yes merge PR #273 and check /journal and the nav on www at both widths.","protocol_version":"0.1.0-draft","schema":"project-continuity.checkpoint.v1","task_id":"DB-0170","timestamp":"2026-11-30T13:41:20Z"} -->
+<!-- continuity:checkpoint-operation {"payload_sha256":"71adbcfc48b03bad069605fe9d653f1f908c140e5ac8357cea17eff6d8a237d4","request_id":"8288444f9b0148db977ee629d4fc4235","schema":"project-continuity.checkpoint-operation.v1","task_id":"DB-0170"} -->
+
+Completed:
+- Reworked per the owner's correction: Writing back to the blog only; /journal with Events, News and Articles; post pages at /journal/<project>/<slug>; nav Journal in place of Events and News; strip links Writing and Journal
+
+Evidence:
+- test:project-posts, test:homepage-content (Writing reads no project posts), og-routing, copilot tools, typecheck, eslint, backend tsc, orphans pass; check-bloat clean; screenshots at 1440 and 390 px.
+
+Decisions:
+- no new decisions
+
+Changed:
+- modules/journal (page, row, post page, css), BlogListPage restored, latestFeed parts and links, nav, strip, stage, SEO, sitemap, copilot pages, tests, routes and env docs
+
+Blocked/uncertain:
+- The owner sees the Journal before it ships; no command-center post is published yet.
+
+Next:
+- Owner looks at the Journal screenshots; on their yes merge PR #273 and check /journal and the nav on www at both widths.
