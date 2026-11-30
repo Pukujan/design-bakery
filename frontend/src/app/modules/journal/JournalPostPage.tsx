@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { useProjectPosts } from '@/lib/projectPosts';
 import { sectionOf } from '@/lib/latestFeed';
-import { Article } from '@/modules/lab/Article';
+import { JournalSources, JournalStory, JournalTalks } from './JournalBlocks';
 import { PageSeo } from '@/seo/PageSeo';
 import { SITE_NAME } from '@/seo/siteSeoDefaults';
 import { MentionText, projectPostDate } from './JournalRow';
@@ -11,8 +11,9 @@ import '@/modules/lab/post.css';
 
 /**
  * /journal/<project>/<slug> (TASK-DB-0170): a Journal post whose project has no post page of its own (Design
- * Bakery's own posts, Owlswift's until its pages exist). The body is markdown in the article type: paragraphs,
- * quotes, lists; the post's links close it as its sources. Back goes to its part of the Journal.
+ * Bakery's own posts, Owlswift's until its pages exist). The body follows the conventions shared with the command
+ * center (`JournalStory`): markdown, pull quotes, photos and galleries, the stats band; then talk cards and sources.
+ * The layout around it waits for the owner's pick on the story-page board. Back goes to its part of the Journal.
  */
 export function JournalPostPage() {
   const { project, slug } = useParams<{ project: string; slug: string }>();
@@ -48,29 +49,15 @@ export function JournalPostPage() {
       <p className="writing-kicker lab-mono">{meta}</p>
       <h1 className="post-title">{post.title}</h1>
       {post.summary ? <MentionText text={post.summary} post={post} className="post-lede" /> : null}
-      {post.imageUrl ? <img className="post-cover" src={post.imageUrl} alt="" loading="lazy" decoding="async" /> : null}
-      {post.body ? (
-        <div className="post-body">
-          <Article source={post.body} flow={false} />
-        </div>
+      {post.imageUrl ? (
+        <figure className="journal-cover">
+          <img className="post-cover" src={post.imageUrl} alt={post.imageCaption || 'Generated image'} decoding="async" />
+          {post.imageCaption ? <figcaption className="lab-mono">{post.imageCaption}</figcaption> : null}
+        </figure>
       ) : null}
-      {post.links.length ? (
-        <section className="post-sources" aria-labelledby="post-sources-title">
-          <h2 id="post-sources-title" className="writing-kicker lab-mono">
-            Sources
-          </h2>
-          <ol>
-            {post.links.map((link) => (
-              <li key={link.url}>
-                <a href={link.url} target="_blank" rel="noopener noreferrer">
-                  {link.label}
-                </a>
-                <span className="post-source-host lab-mono">{new URL(link.url).hostname.replace(/^www\./, '')}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
+      {post.body ? <JournalStory body={post.body} /> : null}
+      <JournalTalks links={post.links} />
+      <JournalSources links={post.links} />
     </article>
   );
 }

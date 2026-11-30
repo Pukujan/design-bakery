@@ -15,6 +15,19 @@
  * Kept free of imports so scripts/test-project-posts.mjs can load it with plain Node.
  */
 
+/**
+ * A post's link. `role: "talk"` marks a recorded talk (shown as a talk card, with its speaker, title and a frame);
+ * any other link is a source.
+ */
+export type PostLink = {
+  label: string;
+  url: string;
+  role?: string;
+  speaker?: string;
+  title?: string;
+  image?: string;
+};
+
 export type ProjectPost = {
   id: string;
   /** The post's address part on its site (command-center migration 0008), or null. */
@@ -31,13 +44,15 @@ export type ProjectPost = {
   /** The long text, markdown; empty when the post has none. */
   body: string;
   /** The post's own links, shown as its sources on a post page. */
-  links: { label: string; url: string }[];
+  links: PostLink[];
   /** A real award or ranking, a time or a tag, depending on the site; shown beside an event. */
   label: string;
   /** YYYY-MM-DD, or null when the post has no date. */
   date: string | null;
   datePrecision: 'day' | 'month' | 'year';
   imageUrl: string | null;
+  /** The picture's caption and credit; empty for a generated image. */
+  imageCaption: string;
   /** The post on the project's own site, or null when that site has no address yet. */
   url: string | null;
   /** People and partners the post names, each with their public link (LinkedIn, website) or a consented profile. */
@@ -56,6 +71,7 @@ type RawPost = {
   date?: unknown;
   date_precision?: unknown;
   image_url?: unknown;
+  image_caption?: unknown;
   url?: unknown;
   mentions?: unknown;
 };
@@ -153,15 +169,50 @@ function normalizeMentions(raw: unknown, site: string | undefined): ProjectPost[
 }
 
 /** Links with a label and an absolute http(s) address; anything else is dropped. */
-function normalizeLinks(raw: unknown): ProjectPost['links'] {
+/** A path on the command center's host (`/_site/posts/x.jpg`) made absolute; absolute URLs pass; anything else is dropped. */
+export function assetUrl(value: string, assetBase: string): string | null {
+  if (/^https?:\/\//.test(value)) return value;
+  if (value.startsWith('/_site/')) return `${assetBase}${value}`;
+  return null;
+}
+
+/**
+ * The body as the Journal renders it: pictures on the command center's host made absolute, and Octo's own post
+ * links (`/latest/<slug>`) pointed at their Journal pages here.
+ */
+export function resolveBody(body: string, project: string, assetBase: string): string {
+  let out = body.replace(/\]\((\/_site\/[^)\s]+)\)/g, (_m, path: string) => `](${assetBase}${path})`);
+  if (project === 'octo') out = out.replace(/\]\(\/latest\/([a-z0-9-]+)\)/g, (_m, slug: string) => `](/journal/octo/${slug})`);
+  return out;
+}
+
+function normalizeLinks(raw: unknown, assetBase: string): PostLink[] {
   if (!Array.isArray(raw)) return [];
-  return raw
-    .map((l) => ({ label: text((l as { label?: unknown })?.label), url: text((l as { url?: unknown })?.url) }))
-    .filter((l) => l.label && /^https?:\/\//.test(l.url));
+  const out: PostLink[] = [];
+  for (const l of raw as Record<string, unknown>[]) {
+    const url = text(l?.url);
+    const role = text(l?.role);
+    const title = text(l?.title);
+    const label = text(l?.label) || title;
+    if (!label || !/^https?:\/\//.test(url)) continue;
+    const link: PostLink = { label, url };
+    if (role) link.role = role;
+    if (text(l?.speaker)) link.speaker = text(l?.speaker);
+    if (title) link.title = title;
+    const image = assetUrl(text(l?.image), assetBase);
+    if (image) link.image = image;
+    out.push(link);
+  }
+  return out;
 }
 
 /** One project's response → cards. Drops anything without an id or a title; never throws on odd input. */
-export function normalizeProjectPosts(project: string, body: unknown, site?: string): ProjectPost[] {
+export function normalizeProjectPosts(
+  project: string,
+  body: unknown,
+  site?: string,
+  assetBase: string = DEFAULT_BASE_URL,
+): ProjectPost[] {
   const posts = (body as { posts?: unknown } | null)?.posts;
   if (!Array.isArray(posts)) return [];
   const out: ProjectPost[] = [];
@@ -183,12 +234,13 @@ export function normalizeProjectPosts(project: string, body: unknown, site?: str
       type: KIND_LABELS[kind] ?? 'Post',
       title,
       summary: text(raw.summary),
-      body: text(raw.body),
-      links: normalizeLinks(raw.links),
+      body: resolveBody(text(raw.body), project, assetBase),
+      links: normalizeLinks(raw.links, assetBase),
       label: text(raw.label),
       date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
       datePrecision: precision === 'month' || precision === 'year' ? precision : 'day',
-      imageUrl: /^https?:\/\//.test(text(raw.image_url)) ? text(raw.image_url) : null,
+      imageUrl: assetUrl(text(raw.image_url), assetBase),
+      imageCaption: text(raw.image_caption),
       url: postUrl(raw, id, site),
       mentions: normalizeMentions(raw.mentions, site),
     });
@@ -207,6 +259,25 @@ export function sortProjectPosts(posts: ProjectPost[]): ProjectPost[] {
       return a.index - b.index;
     })
     .map(({ post }) => post);
+}
+
+/**
+ * The same post cross-posted to several sites comes back once per site, each copy with its own id. On Design Bakery
+ * everything shows, so copies with the same kind, date and title are one post: the copy from the project listed
+ * first wins (design-bakery first by default). Order is kept.
+ */
+export function dedupeProjectPosts(posts: ProjectPost[], projectOrder: string[]): ProjectPost[] {
+  const rank = (p: ProjectPost) => {
+    const i = projectOrder.indexOf(p.project);
+    return i < 0 ? projectOrder.length : i;
+  };
+  const key = (p: ProjectPost) => `${p.kind}|${p.date ?? ''}|${p.title.trim().toLowerCase()}`;
+  const best = new Map<string, ProjectPost>();
+  for (const post of posts) {
+    const held = best.get(key(post));
+    if (!held || rank(post) < rank(held)) best.set(key(post), post);
+  }
+  return posts.filter((post) => best.get(key(post)) === post);
 }
 
 type Fetcher = (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<{
@@ -261,7 +332,7 @@ export async function loadProjectPosts(
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
         if (!res.ok) throw new Error(`HTTP not ok for ${project}`);
-        const posts = normalizeProjectPosts(project, await res.json(), config.siteUrls[project]);
+        const posts = normalizeProjectPosts(project, await res.json(), config.siteUrls[project], config.baseUrl);
         cache.set(key, { at: now(), posts });
         return posts;
       } catch {
@@ -272,7 +343,7 @@ export async function loadProjectPosts(
       }
     }),
   );
-  return sortProjectPosts(lists.flat());
+  return dedupeProjectPosts(sortProjectPosts(lists.flat()), config.projects);
 }
 
 export function clearProjectPostsCache(): void {

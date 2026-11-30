@@ -16,13 +16,15 @@ export type ProjectPost = {
   summary: string;
   /** Markdown; empty when the post has none. */
   body: string;
-  /** The post's own links: its sources on a post page. */
-  links: { label: string; url: string }[];
+  /** The post's own links: talks (`role: "talk"`) become talk cards, the rest its sources. */
+  links: { label: string; url: string; role?: string; speaker?: string; title?: string; image?: string }[];
   /** An award, a time or a tag, depending on the site. */
   label: string;
   date: string | null;
   datePrecision: 'day' | 'month' | 'year';
   imageUrl: string | null;
+  /** Caption and credit of the picture; empty for a generated one. */
+  imageCaption: string;
   url: string | null;
   /** People and partners the post names, with their public link or null. */
   mentions: { name: string; url: string | null }[];

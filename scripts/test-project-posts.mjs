@@ -7,7 +7,10 @@ import {
   loadProjectPosts,
   normalizeProjectPosts,
   parseSiteUrls,
+  resolveBody,
+  dedupeProjectPosts,
 } from '../backend/src/commandCenter/projectPosts.ts';
+import { parseJournalBody, parseStats } from '../frontend/src/app/lib/journalBody.ts';
 import { linkMentions, mergeFeed, projectPostHref, projectPostToFeedItem, sectionOf } from '../frontend/src/app/lib/latestFeed.ts';
 
 // Unset: the command center's own read API, no key. `off` or a bad address: no config, empty list, no request.
@@ -174,5 +177,69 @@ assert.equal(projectPostHref({ url: 'https://octodb.design-bakery.com/latest/x',
 assert.equal(projectPostHref({ url: null, project: 'owlswift', slug: null }), null);
 const articleCard = projectPostToFeedItem({ ...article, mentions: [] });
 assert.deepEqual([articleCard.href, articleCard.external], ['/journal/design-bakery/why-octo', false]);
+
+// Story-page conventions shared with the command center (TASK-DB-0170).
+const blocks = parseJournalBody(
+  [
+    'First paragraph with a [Journal link](/journal/octo/railway-breach).',
+    '',
+    '> "Any control the agent can edit is only a suggestion." — Dick Hardt, OAuth co-author',
+    '',
+    '![Winners and mentors · Photo: Kristin Scholten](https://x/a.jpg)',
+    '',
+    '![The walk · Photo: Jenny Liu](https://x/b.jpg)',
+    'Between the pictures.',
+    '![Alone](https://x/c.jpg)',
+    ':::stats 17 | Checkpoints from one walk ;; 6 of 8 | Signs read exactly ;; 472 | Stations still to walk :::',
+    '> A plain blockquote without a name stays markdown.',
+  ].join('\n'),
+);
+assert.deepEqual(blocks.map((b) => b.type), ['markdown', 'quote', 'gallery', 'markdown', 'gallery', 'stats', 'markdown']);
+assert.deepEqual(blocks[1], { type: 'quote', text: 'Any control the agent can edit is only a suggestion.', name: 'Dick Hardt', role: 'OAuth co-author' });
+assert.deepEqual(blocks[2].photos, [
+  { url: 'https://x/a.jpg', caption: 'Winners and mentors', credit: 'Photo: Kristin Scholten' },
+  { url: 'https://x/b.jpg', caption: 'The walk', credit: 'Photo: Jenny Liu' },
+]);
+assert.deepEqual(blocks[4].photos, [{ url: 'https://x/c.jpg', caption: 'Alone', credit: '' }]);
+assert.deepEqual(blocks[5].stats.map((x) => x.value), ['17', '6 of 8', '472']);
+assert.deepEqual(parseStats('bad ;; 3 | ok'), [{ value: '3', label: 'ok' }]);
+assert.deepEqual(parseJournalBody('> quote — Name')[0], { type: 'quote', text: 'quote', name: 'Name', role: '' });
+assert.deepEqual(parseJournalBody(''), []);
+// Pictures on the command center's host become absolute; Octo's own links point at their Journal pages here.
+assert.equal(
+  resolveBody('![a](/_site/posts/x.jpg) [b](/latest/black-october) [c](/latest/Bad Slug)', 'octo', 'https://cc'),
+  '![a](https://cc/_site/posts/x.jpg) [b](/journal/octo/black-october) [c](/latest/Bad Slug)',
+);
+assert.equal(resolveBody('[b](/latest/x)', 'nyc-map-agent', 'https://cc'), '[b](/latest/x)');
+const [talkPost] = normalizeProjectPosts(
+  'octo',
+  {
+    posts: [
+      {
+        id: 't', title: 'T', image_url: '/_site/posts/hero.jpg', image_caption: 'Caption · Photo: X',
+        links: [
+          { role: 'talk', title: 'Agents as untrusted', speaker: 'Dick Hardt', url: 'https://youtube.com/watch?v=1&t=60', image: '/_site/posts/frame.jpg' },
+          { label: 'Source', url: 'https://example.org' },
+        ],
+      },
+    ],
+  },
+  undefined,
+  'https://cc',
+);
+assert.equal(talkPost.imageUrl, 'https://cc/_site/posts/hero.jpg');
+assert.equal(talkPost.imageCaption, 'Caption · Photo: X');
+assert.deepEqual(talkPost.links[0], {
+  label: 'Agents as untrusted', url: 'https://youtube.com/watch?v=1&t=60', role: 'talk', speaker: 'Dick Hardt', title: 'Agents as untrusted', image: 'https://cc/_site/posts/frame.jpg',
+});
+
+// A post cross-posted to several sites shows once on Design Bakery, from the first project in the list.
+const copy = (project, id, title = 'Best Overall at GISMO', kind = 'event', date = '2026-11-14') =>
+  normalizeProjectPosts(project, { posts: [{ id, title, kind, date }] })[0];
+const deduped = dedupeProjectPosts(
+  [copy('nyc-map-agent', 'n'), copy('design-bakery', 'd'), copy('octo', 'o', 'Other title'), copy('owlswift', 'w', 'Best Overall at GISMO', 'news')],
+  ['design-bakery', 'octo', 'nyc-map-agent', 'owlswift'],
+);
+assert.deepEqual(deduped.map((p) => p.id), ['d', 'o', 'w'], 'same kind, date and title is one post; the Design Bakery copy wins; order kept');
 
 console.log('Project posts checks passed.');
