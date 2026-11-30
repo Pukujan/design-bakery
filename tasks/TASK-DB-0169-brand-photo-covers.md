@@ -11,3 +11,26 @@
 - `pnpm test:cover-prompt` in CI.
 
 **Not done (needs the owner's go in the session).** Run it on the VPS after deploy: one dry-run cover, checked against the brand sheet and in the strip at phone and desktop width; then `--id <n> --write` for that one; then `--all --write`; then screenshots of the Latest strip and `/blogs`.
+
+### 2026-11-30 11:28:33 UTC — claude-opus-5.5
+
+<!-- continuity:checkpoint {"agent":"claude-opus-5.5","blocked":["Running it on production (SSH to the VPS, image credits, overwriting 27 live covers) waits for the owner's go in this session."],"changed":["imagePrompt.ts and history, BlogPublishKit.tsx and studio types, scripts/rebrand-covers.mjs, test-cover-prompt, CI, publish-kit devlog"],"completed":["Publish kit hero prompt v0.4 (dark realistic technology photo, brand palette, no people, no text); admin default Photo, no text; rebrand-covers.mjs for the 27 existing covers; test:cover-prompt in CI (commit c18a59f)"],"decisions":["no new decisions"],"evidence":["test:cover-prompt, frontend typecheck, eslint, backend build, orphans pass; rebrand-covers refuses to run without the container's OpenRouter key. test:blog-workflow fails on main too (missing scripts/lib/test-helpers.mjs), not in CI."],"evidence_class":"observed","next_action":"After merge and deploy, with the owner's go: one dry-run cover on the VPS, check it, then --write for all 27 and screenshot the Latest strip and /blogs.","protocol_version":"0.1.0-draft","schema":"project-continuity.checkpoint.v1","task_id":"DB-0169","timestamp":"2026-11-30T11:28:33Z"} -->
+<!-- continuity:checkpoint-operation {"payload_sha256":"5c576519d8eda9522f0a5a4ffed0f4fa886bbf0fcef07a271a0704d2dab52809","request_id":"f8fd5797117042d18a7070ea1c5363f2","schema":"project-continuity.checkpoint-operation.v1","task_id":"DB-0169"} -->
+
+Completed:
+- Publish kit hero prompt v0.4 (dark realistic technology photo, brand palette, no people, no text); admin default Photo, no text; rebrand-covers.mjs for the 27 existing covers; test:cover-prompt in CI (commit c18a59f)
+
+Evidence:
+- test:cover-prompt, frontend typecheck, eslint, backend build, orphans pass; rebrand-covers refuses to run without the container's OpenRouter key. test:blog-workflow fails on main too (missing scripts/lib/test-helpers.mjs), not in CI.
+
+Decisions:
+- no new decisions
+
+Changed:
+- imagePrompt.ts and history, BlogPublishKit.tsx and studio types, scripts/rebrand-covers.mjs, test-cover-prompt, CI, publish-kit devlog
+
+Blocked/uncertain:
+- Running it on production (SSH to the VPS, image credits, overwriting 27 live covers) waits for the owner's go in this session.
+
+Next:
+- After merge and deploy, with the owner's go: one dry-run cover on the VPS, check it, then --write for all 27 and screenshot the Latest strip and /blogs.
