@@ -38,7 +38,8 @@ export function JournalPostPage() {
     );
   }
 
-  const Layout = post.kind === 'event' ? EventStory : post.kind === 'article' ? ArticleStory : NewsStory;
+  // Stories sit under Articles and read like one; news (and a goal or update reached by its address) gets the fact sheet.
+  const Layout = post.kind === 'event' ? EventStory : post.kind === 'article' || post.kind === 'story' ? ArticleStory : NewsStory;
   return (
     <article className="journal-post">
       <PageSeo

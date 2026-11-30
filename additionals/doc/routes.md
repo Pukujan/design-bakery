@@ -35,7 +35,7 @@ Base path: **none** (`portfolioId: endtoend-engineer`). Includes top `Navigation
 | `/about` | `LabAboutPage` | The about text `/admin` edits (`about-content`, `engineering_about_content`), moved off the homepage (TASK-DB-0168). |
 | `/lab` | `LabHomePage` | Alias of `/` |
 | `/blogs` | `BlogListPage` | Writing: the owner's personal blog only |
-| `/journal` | `JournalPage` | The command-center feed from every project (TASK-DB-0170): Events (`event`, with its label), News (`news`, `story`, `update`, `goal`) and Articles (`article`); an empty part hides |
+| `/journal` | `JournalPage` | The command-center feed from every project (TASK-DB-0170): tabs Events (`event`), News (`news`) and Articles (`article`, `story`); goals, updates and partner posts are in no tab; each list is plain month headings over rows of a short date and a title, nothing in mono (TASK-DB-0172) |
 | `/journal/:project/:slug` | `JournalPostPage` | A Journal story, laid out by kind: `EventStory` (full-bleed photo, who was there, quote, stats, build rows, winner card), `ArticleStory` (the argument, sections, Journal posts it cites), `NewsStory` (fact sheet). Bodies follow `lib/journalBody.ts` |
 | `/blogs/:blogId` | `BlogDetailPage` | Shared blog detail page |
 

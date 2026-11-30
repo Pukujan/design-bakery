@@ -3,7 +3,7 @@ import { PageSeo } from '@/seo/PageSeo';
 import { JOURNAL_PAGE_SEO } from '@/seo/pageSeoConfig';
 import { FlowText } from '@/modules/lab/FlowText';
 import { useProjectPosts } from '@/lib/projectPosts';
-import { sectionOf, type PostSection } from '@/lib/latestFeed';
+import { groupByMonth, sectionOf, type PostSection } from '@/lib/latestFeed';
 import { JournalRow } from './JournalRow';
 import '@/modules/lab/lab.css';
 import '@/modules/blog/public/list/writing.css';
@@ -19,8 +19,9 @@ const isTab = (value: string | null): value is PostSection => JOURNAL_TABS.some(
 
 /**
  * /journal (TASK-DB-0170): the open side of the studio, from the owner's command center across every project, in
- * three tabs: Events (with each event's label), News and Articles. The tab lives in the address (?tab=news), so a
- * link or the back button opens the same one. Separate from Writing, which is the owner's personal blog.
+ * three tabs: Events, News and Articles. Each list is plain month headings over rows of a date and a title, nothing in
+ * mono and no labels (owner, 2026-11-30). The tab lives in the address (?tab=news), so a link or the back button opens
+ * the same one. Separate from Writing, which is the owner's personal blog.
  */
 export function JournalPage() {
   const navigate = useNavigate();
@@ -54,24 +55,32 @@ export function JournalPage() {
               onClick={() => navigate(`/journal?tab=${t.id}`, { replace: true })}
             >
               {t.label}
-              <span className="journal-count lab-mono">{byTab(t.id).length}</span>
             </button>
           ))}
         </nav>
       </div>
 
       {isLoading ? (
-        <p className="writing-empty lab-mono">Loading</p>
+        <p className="writing-empty">Loading</p>
       ) : shown.length === 0 ? (
         <p className="writing-empty">Nothing yet.</p>
       ) : (
-        <ol className="writing-list">
-          {shown.map((post, index) => (
-            <li key={`${post.project}-${post.id}`}>
-              <JournalRow post={post} index={index} showLabel={tab === 'events'} />
-            </li>
+        <div className="journal-month-list">
+          {groupByMonth(shown).map((group) => (
+            <section key={group.key} className="journal-month" aria-labelledby={`journal-month-${group.key}`}>
+              <h2 id={`journal-month-${group.key}`} className="journal-month-heading">
+                {group.heading}
+              </h2>
+              <ol className="journal-rows">
+                {group.posts.map((post) => (
+                  <li key={`${post.project}-${post.id}`}>
+                    <JournalRow post={post} />
+                  </li>
+                ))}
+              </ol>
+            </section>
           ))}
-        </ol>
+        </div>
       )}
     </div>
   );

@@ -12,7 +12,7 @@ import {
   crossPostKey,
 } from '../backend/src/commandCenter/projectPosts.ts';
 import { creditLine, creditName, parseJournalBody, parseStats, splitAccent, splitFigure } from '../frontend/src/app/lib/journalBody.ts';
-import { linkMentions, mergeFeed, projectPostHref, projectPostToFeedItem, sectionOf } from '../frontend/src/app/lib/latestFeed.ts';
+import { groupByMonth, shortDate, mergeFeed, projectPostHref, projectPostToFeedItem, sectionOf } from '../frontend/src/app/lib/latestFeed.ts';
 
 // Unset: the command center's own read API, no key. `off` or a bad address: no config, empty list, no request.
 assert.equal(configFromEnv({}).baseUrl, 'https://content.design-bakery.com');
@@ -132,28 +132,13 @@ assert.deepEqual(mergeFeed(blogs, []).map((i) => i.key), ['b6', 'b5', 'b4', 'b3'
 assert.deepEqual(mergeFeed([], []), []);
 assert.equal(projects[0].external, true);
 
-// Names in a summary become links; the longer name wins, a name without a link stays text.
-assert.deepEqual(
-  linkMentions('Built with Jenny Liu and Jenny at GISMO.', [
-    { name: 'Jenny', url: 'https://x/j' },
-    { name: 'Jenny Liu', url: 'https://www.linkedin.com/in/jl' },
-    { name: 'GISMO', url: null },
-  ]),
-  [
-    { text: 'Built with ', url: null },
-    { text: 'Jenny Liu', url: 'https://www.linkedin.com/in/jl' },
-    { text: ' and ', url: null },
-    { text: 'Jenny', url: 'https://x/j' },
-    { text: ' at GISMO.', url: null },
-  ],
-);
-assert.deepEqual(linkMentions('plain', []), [{ text: 'plain', url: null }]);
 
-// The Journal's parts (TASK-DB-0170): events → Events; news, stories, updates and goals → News; articles →
-// Articles; partner cross-posts nowhere. Writing (the owner's blog) never holds these. The kind, slug, body, links and label pass through from the read API.
+
+// The Journal's tabs (TASK-DB-0170, 0172): events → Events; news → News; articles and stories → Articles; goals,
+// updates and partner cross-posts nowhere. Writing (the owner's blog) never holds these. The kind, slug, body, links and label pass through from the read API.
 assert.deepEqual(
   ['event', 'news', 'story', 'update', 'goal', 'article', 'partner', 'other'].map(sectionOf),
-  ['events', 'news', 'news', 'news', 'news', 'articles', null, null],
+  ['events', 'news', 'articles', null, null, 'articles', null, null],
 );
 const [article] = normalizeProjectPosts(
   'design-bakery',
@@ -285,5 +270,21 @@ const gismo = dedupeProjectPosts(
 assert.deepEqual(gismo.map((p) => p.id), ['d', 'j1', 'j2', 'r1', 'r2', 'a1', 'a2', 'g1']);
 assert.equal(at('octo', 'x', 'T', { moment: 'Bad Moment!' }).moment, null, 'a malformed moment is ignored');
 assert.notEqual(crossPostKey(at('octo', 'x', 'A')), crossPostKey(at('octo', 'y', 'A', { moment: null })), 'no moment falls back to title and date');
+
+// Journal list rows (owner, 2026-11-30, "Yes, strip them"): a plain short date and plain month headings.
+assert.equal(shortDate({ date: '2027-01-27', datePrecision: 'day' }), 'Jan 27');
+assert.equal(shortDate({ date: '2026-11-01', datePrecision: 'month' }), '', 'a month-precise post shows no day');
+assert.equal(shortDate({ date: null, datePrecision: 'day' }), '');
+const months = groupByMonth([
+  { id: 'a', date: '2027-01-27' },
+  { id: 'b', date: null },
+  { id: 'c', date: '2027-01-13' },
+  { id: 'd', date: '2026-12-03' },
+]);
+assert.deepEqual(months.map((g) => [g.heading, g.posts.map((p) => p.id)]), [
+  ['January 2027', ['a', 'c']],
+  ['December 2026', ['d']],
+  ['Not dated', ['b']],
+]);
 
 console.log('Project posts checks passed.');
