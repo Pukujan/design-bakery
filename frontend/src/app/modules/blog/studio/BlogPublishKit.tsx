@@ -265,9 +265,9 @@ export function BlogPublishKit({
             value={visualMode}
             onChange={(e) => onKitDraftChange({ visualMode: e.target.value as VisualMode })}
           >
-            <option value="template">Template only (fast, default)</option>
-            <option value="hybrid">Hybrid (AI hero + text)</option>
-            <option value="ai">AI only (no text)</option>
+            <option value="ai">Photo, no text (default)</option>
+            <option value="hybrid">Photo + title text</option>
+            <option value="template">Template only (fast)</option>
           </select>
         </div>
         <div className="min-w-0 space-y-1">
