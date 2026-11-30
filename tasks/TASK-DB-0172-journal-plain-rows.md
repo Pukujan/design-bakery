@@ -7,3 +7,26 @@
 **Evidence (before merge).** `test:project-posts` (short date, month groups), `test:homepage-content` (no mono in the Journal list), backend tsc, typecheck, eslint, orphans pass; check-bloat clean. Before and after screenshots of the Events, News and Articles tabs at 1440 and 390 px against the live read API, in the session notes folder `journal-plain-rows/`.
 
 **Not done.** Merge waits for the owner. The site-wide top bar and the homepage Latest strip's tag and type lines still use the mono style (not Journal lists).
+
+### 2026-11-30 19:55:50 UTC — claude-opus-5.5
+
+<!-- continuity:checkpoint {"agent":"claude-opus-5.5","blocked":["Merge waits for the owner."],"changed":["JournalRow, JournalPage, journal.css, writing.css, latestFeed (shortDate, groupByMonth), tests, routes doc, task file, CURRENT"],"completed":["Journal list rows are a plain date and the title under plain month headings; no mono, labels, numbers, venue lines or counts"],"decisions":["no new decisions"],"evidence":["test:project-posts, test:homepage-content, tsc, typecheck, eslint, orphans pass; check-bloat clean; before/after of all three tabs at 1440 and 390 px against live data."],"evidence_class":"observed","next_action":"Owner looks at the before/after; on their yes merge and check /journal on www.","protocol_version":"0.1.0-draft","schema":"project-continuity.checkpoint.v1","task_id":"DB-0172","timestamp":"2026-11-30T19:55:50Z"} -->
+<!-- continuity:checkpoint-operation {"payload_sha256":"28b47caaa89e24188bac0b5235594cae48cf981e220889105fe27324cf76c8d1","request_id":"b4a57aec02644abe9bc3236c4da04ceb","schema":"project-continuity.checkpoint-operation.v1","task_id":"DB-0172"} -->
+
+Completed:
+- Journal list rows are a plain date and the title under plain month headings; no mono, labels, numbers, venue lines or counts
+
+Evidence:
+- test:project-posts, test:homepage-content, tsc, typecheck, eslint, orphans pass; check-bloat clean; before/after of all three tabs at 1440 and 390 px against live data.
+
+Decisions:
+- no new decisions
+
+Changed:
+- JournalRow, JournalPage, journal.css, writing.css, latestFeed (shortDate, groupByMonth), tests, routes doc, task file, CURRENT
+
+Blocked/uncertain:
+- Merge waits for the owner.
+
+Next:
+- Owner looks at the before/after; on their yes merge and check /journal on www.
