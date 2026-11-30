@@ -113,3 +113,26 @@ Blocked/uncertain:
 
 Next:
 - Owner looks at the story screenshots; on their yes merge PR #273 and check a story on www at both widths.
+
+### 2026-11-30 15:23:08 UTC — claude-opus-5.5
+
+<!-- continuity:checkpoint {"agent":"claude-opus-5.5","blocked":["The site-wide top bar is still mono uppercase; changing it touches every page and waits for the owner."],"changed":["journal/story (EventStory, ArticleStory, NewsStory, StoryParts, story.css), JournalBlocks, journal.css, JournalPostPage, journalBody (creditLine), tests, task file"],"completed":["Story pages without label text per the owner's correction: photo-and-headline hero, prose for date, place and people, real headings, plain rows and stats labels, one credit line"],"decisions":["no new decisions"],"evidence":["test:project-posts (credit line), test:homepage-content, typecheck, eslint, orphans pass; check-bloat clean; no lab-mono in the story code; screenshots at 1440 and 390 px against live content plus the revised mock's content."],"evidence_class":"observed","next_action":"Owner looks at the story screenshots; on their yes merge PR #273 and check a story on www at both widths.","protocol_version":"0.1.0-draft","schema":"project-continuity.checkpoint.v1","task_id":"DB-0170","timestamp":"2026-11-30T15:23:08Z"} -->
+<!-- continuity:checkpoint-operation {"payload_sha256":"712bed426f9246d1e3c423db145f93b5dfeb1417871bed2c9d10ec84d3b96de4","request_id":"1fff233e753d42068da16a65e7a81104","schema":"project-continuity.checkpoint-operation.v1","task_id":"DB-0170"} -->
+
+Completed:
+- Story pages without label text per the owner's correction: photo-and-headline hero, prose for date, place and people, real headings, plain rows and stats labels, one credit line
+
+Evidence:
+- test:project-posts (credit line), test:homepage-content, typecheck, eslint, orphans pass; check-bloat clean; no lab-mono in the story code; screenshots at 1440 and 390 px against live content plus the revised mock's content.
+
+Decisions:
+- no new decisions
+
+Changed:
+- journal/story (EventStory, ArticleStory, NewsStory, StoryParts, story.css), JournalBlocks, journal.css, JournalPostPage, journalBody (creditLine), tests, task file
+
+Blocked/uncertain:
+- The site-wide top bar is still mono uppercase; changing it touches every page and waits for the owner.
+
+Next:
+- Owner looks at the story screenshots; on their yes merge PR #273 and check a story on www at both widths.
