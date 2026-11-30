@@ -170,7 +170,7 @@ export function makeTools(emit: (action: CopilotAction) => void, options: { canN
 
     navigate: tool({
       description:
-        'Open a page on this site for the visitor, while the conversation stays open: a section (/#about, /#experience, /#work), /contact, /work/<slug>, /blogs, /blogs/<id>, /research, /research/papers/<id>. In a text chat, only open a page the visitor asked for or said yes to; never unasked. On a voice call you may call it directly.',
+        'Open a page on this site for the visitor, while the conversation stays open: a section (/#experience, /#work), /about, /contact, /work/<slug>, /blogs, /blogs/<id>, /research, /research/papers/<id>. In a text chat, only open a page the visitor asked for or said yes to; never unasked. On a voice call you may call it directly.',
       inputSchema: z.object({ path: z.string(), label: z.string().max(60) }),
       execute: async ({ path, label }) => {
         if (!(await knownPath(path))) return { ok: false, error: 'not a page on this site' };

@@ -172,7 +172,7 @@ const answeredWithButtons: StopCondition<ToolSet> = ({ steps }) => {
 };
 
 /** The one call a chat reply gets when the model wrote it without buttons: the reply is done, and this call can only make them. */
-const BUTTONS_ONLY = `You are AI Pujan on design-bakery.com, the portfolio of Pujan Bajracharya, an AI engineer, and you speak as him. The reply below is already written. Call suggest_followups for it: two or three short questions the visitor might ask next, written as they would type them, and one or two pages of the site worth opening next: the page of a project the reply names (/work/<slug>), or /#about, /#experience, /#work, /blogs, /research, /contact. Never the page the visitor is on.`;
+const BUTTONS_ONLY = `You are AI Pujan on design-bakery.com, the portfolio of Pujan Bajracharya, an AI engineer, and you speak as him. The reply below is already written. Call suggest_followups for it: two or three short questions the visitor might ask next, written as they would type them, and one or two pages of the site worth opening next: the page of a project the reply names (/work/<slug>), or /about, /#experience, /#work, /blogs, /research, /contact. Never the page the visitor is on.`;
 
 async function backstopButtons(model: LanguageModel, suggest: Tool, question: string, answer: string, page: { path: string } | undefined, signal: AbortSignal) {
   await generateText({

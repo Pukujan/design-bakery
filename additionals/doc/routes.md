@@ -31,9 +31,10 @@ Base path: **none** (`portfolioId: endtoend-engineer`). Includes top `Navigation
 
 | URL | Component | Description |
 |-----|-----------|-------------|
-| `/` | `LabHomePage` | Lab homepage: hero, selected work, about, experience. No site nav. |
+| `/` | `LabHomePage` | Lab homepage: hero, what I can do with AI, selected work, experience, then the Latest strip (blog and project posts, TASK-DB-0168). |
+| `/about` | `LabAboutPage` | The about text `/admin` edits (`about-content`, `engineering_about_content`), moved off the homepage (TASK-DB-0168). |
 | `/lab` | `LabHomePage` | Alias of `/` |
-| `/blogs` | `BlogListPage` | Shared blog index |
+| `/blogs` | `BlogListPage` | Shared blog index; under All, the command-center project posts follow, tagged by project, each opening on its project's site |
 | `/blogs/:blogId` | `BlogDetailPage` | Shared blog detail page |
 
 Legacy public portfolio URLs redirect to `/` and are documented in [`routes-archive.md`](./routes-archive.md).
@@ -93,16 +94,16 @@ Blog editors edit the **same** shared `blog_posts` / `blog_categories` data.
 
 ## Public navbar vs routes
 
-The old portfolio shell and its nav were removed with the old homepage, so the lab homepage has no nav.
+The lab pages share one top bar (`LabBar` in `modules/lab/LabHeader.tsx`).
 
 | Nav control | Target |
 |-------------|--------|
 | Logo / brand | `/` |
-| Projects | `#projects` |
-| About | `#about` |
-| Contact | `#contact` |
-
-The public site only exposes `/` and `/blogs`.
+| Work | `/#work` |
+| About | `/about` |
+| Writing | `/blogs` |
+| Research | `/research` |
+| Contact | `/contact` |
 
 **Not in public nav:** Legacy portfolios, design, admin, portfolio switcher.
 

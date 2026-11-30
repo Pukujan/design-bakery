@@ -285,4 +285,17 @@ assert.ok(
   'community content should stay aligned with the current AI/ML portfolio',
 );
 
+// The about text moved to its own page (TASK-DB-0168): /about renders it, the homepage does not, the nav links it,
+// and the homepage ends with the latest strip after the portfolio.
+const labHomeSource = await readFile(new URL('./frontend/src/app/modules/lab/LabHome.tsx', root), 'utf8');
+const labHeaderSource = await readFile(new URL('./frontend/src/app/modules/lab/LabHeader.tsx', root), 'utf8');
+const aboutPageSource = await readFile(new URL('./frontend/src/app/modules/lab/LabAboutPage.tsx', root), 'utf8');
+const appSource = await readFile(new URL('./frontend/src/app/App.tsx', root), 'utf8');
+assert.ok(!labHomeSource.includes('<LabAbout'), 'the homepage no longer shows the about section');
+assert.ok(aboutPageSource.includes('<LabAbout'), '/about shows the about section');
+assert.match(appSource, /path="\/about" element=\{<AboutPage \/>\}/, '/about is routed inside the lab stage');
+assert.match(labHeaderSource, /<Link to="\/about">About<\/Link>/, 'the nav links /about');
+const order = ['<LabWork />', '<LabExperience />', '<LabLatest />'].map((tag) => labHomeSource.indexOf(tag));
+assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2], 'the latest strip comes after the portfolio');
+
 console.log('Homepage content stability checks passed.');

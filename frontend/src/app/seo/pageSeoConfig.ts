@@ -33,7 +33,7 @@ export const ABOUT_PAGE_SEO: PageSeoConfig = {
   title: `About | ${SITE_NAME}`,
   description:
     'Designer-engineer and fullstack developer with end-to-end product ownership — from 0→1 concept and UX through production APIs, reliability, and AI-enabled workflows.',
-  canonicalPath: '/#about',
+  canonicalPath: '/about',
   ogImage: DEFAULT_OG_IMAGE_PATH,
   imageAlt: `About ${SITE_NAME}`,
 };
@@ -116,6 +116,7 @@ export const CASE_STUDY_SEO = {
 /** Sitemap static paths (relative). Blog posts are appended at build time. */
 export const SITEMAP_STATIC_PATHS = [
   '/',
+  '/about',
   '/blogs',
   EKAGAJPATRA_CASE_STUDY_PATH,
   INVEST_AI_CASE_STUDY_PATH,

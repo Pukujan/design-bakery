@@ -32,13 +32,14 @@ export function LabLogo() {
   );
 }
 
-/** The top bar on every lab-styled page: the logo, then the four places a visitor goes. */
+/** The top bar on every lab-styled page: the logo, then the five places a visitor goes. */
 export function LabBar() {
   return (
     <header className="lab-bar">
       <LabLogo />
       <nav className="lab-nav lab-mono" aria-label="Site">
         <Link to="/#work">Work</Link>
+        <Link to="/about">About</Link>
         <Link to="/blogs">Writing</Link>
         <Link to="/research">Research</Link>
         <Link to="/contact">Contact</Link>

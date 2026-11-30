@@ -26,7 +26,7 @@ export const SOCIAL_LINKS = [
 /** Site sections the copilot can send a visitor to. */
 export const SITE_PAGES = [
   { path: '/', label: 'Home' },
-  { path: '/#about', label: 'About' },
+  { path: '/about', label: 'About' },
   { path: '/#experience', label: 'Work history' },
   { path: '/#work', label: 'Projects' },
   { path: '/contact', label: 'Contact' },

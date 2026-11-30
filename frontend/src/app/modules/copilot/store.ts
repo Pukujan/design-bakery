@@ -291,7 +291,7 @@ const pause = (ms: number) => new Promise<void>((resolve) => window.setTimeout(r
 /** Where on the home page the visitor is: the section crossing the upper part of the screen ("/#work"), or "/" at the top. */
 function homeSectionPath(): string {
   const line = window.innerHeight * 0.4;
-  for (const id of ['about', 'experience', 'work']) {
+  for (const id of ['experience', 'work']) {
     const rect = document.getElementById(id)?.getBoundingClientRect();
     if (rect && rect.top <= line && rect.bottom > line) return `/#${id}`;
   }

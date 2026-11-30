@@ -1,0 +1,91 @@
+// Offline checks for the command-center project posts (TASK-DB-0168): the server-side reader in
+// backend/src/commandCenter/projectPosts.ts and the homepage strip's merge in frontend/src/app/lib/latestFeed.ts.
+import assert from 'node:assert/strict';
+import {
+  clearProjectPostsCache,
+  configFromEnv,
+  loadProjectPosts,
+  normalizeProjectPosts,
+  parseSiteUrls,
+} from '../backend/src/commandCenter/projectPosts.ts';
+import { mergeFeed, projectPostToFeedItem } from '../frontend/src/app/lib/latestFeed.ts';
+
+// Unset command center: no config, empty list, no request.
+assert.equal(configFromEnv({}), null);
+assert.deepEqual(await loadProjectPosts(null, () => assert.fail('must not fetch')), []);
+assert.equal(configFromEnv({ COMMAND_CENTER_API_URL: 'not a url' }), null);
+
+const config = configFromEnv({
+  COMMAND_CENTER_API_URL: 'https://cc.example/',
+  COMMAND_CENTER_API_KEY: 'k',
+  COMMAND_CENTER_SITE_URLS: 'octo=https://octo.example/latest/{slug},owlswift=https://owl.example,nyc-map-agent=https://nyc.example/posts/{id}',
+});
+assert.equal(config.baseUrl, 'https://cc.example');
+assert.deepEqual(config.projects, ['octo', 'nyc-map-agent', 'owlswift']);
+assert.deepEqual(parseSiteUrls('a=https://x, b = https://y ,c=ftp://z,=https://w'), { a: 'https://x', b: 'https://y' });
+
+// Normalising: odd rows dropped, kind becomes a type word (label is not), the link follows the site template.
+const octo = normalizeProjectPosts(
+  'octo',
+  {
+    site: 'octo',
+    posts: [
+      { id: 'p1', slug: 'a', kind: 'story', title: 'A', summary: 's', date: '2026-11-20', date_precision: 'day', image_url: 'https://img/1.webp' },
+      { id: 'p2', slug: 'b-2', kind: 'event', label: 'Workshop', title: 'B', date: '2026-10-01', date_precision: 'month' },
+      { id: 'p3', kind: 'goal', title: '' },
+      { title: 'no id' },
+      null,
+    ],
+  },
+  config.siteUrls.octo,
+);
+assert.deepEqual(
+  octo.map((p) => [p.id, p.type, p.url, p.projectName]),
+  [
+    ['p1', 'Story', 'https://octo.example/latest/a', 'Octo'],
+    ['p2', 'Event', 'https://octo.example/latest/b-2', 'Octo'],
+  ],
+);
+assert.equal(octo[1].datePrecision, 'month');
+assert.deepEqual(normalizeProjectPosts('octo', { error: 'NOT_FOUND' }), []);
+assert.equal(normalizeProjectPosts('nyc-map-agent', { posts: [{ id: 1, title: 'x' }] })[0].url, null, 'no site address, no link');
+assert.equal(normalizeProjectPosts('nyc-map-agent', { posts: [{ id: 7, title: 'x' }] }, config.siteUrls['nyc-map-agent'])[0].url, 'https://nyc.example/posts/7');
+assert.equal(
+  normalizeProjectPosts('octo', { posts: [{ id: 'p9', title: 'no slug' }] }, config.siteUrls.octo)[0].url,
+  'https://octo.example/',
+  'a post without a slug opens the site, not a broken post address',
+);
+
+// Loading: the key goes in a header, a failing project gives nothing, results are merged newest first.
+clearProjectPostsCache();
+const seen = [];
+const fetcher = async (url, init) => {
+  seen.push([url, init.headers.authorization]);
+  if (url.includes('/nyc-map-agent/')) throw new Error('down');
+  const posts = url.includes('/octo/')
+    ? [{ id: 'o1', kind: 'update', title: 'Octo update', date: '2026-11-01' }]
+    : [{ id: 'w1', kind: 'story', title: 'Owl story', date: '2026-11-25' }, { id: 'w2', kind: 'story', title: 'Undated' }];
+  return { ok: true, json: async () => ({ posts }) };
+};
+const loaded = await loadProjectPosts(config, fetcher);
+assert.deepEqual(loaded.map((p) => p.id), ['w1', 'o1', 'w2']);
+assert.ok(seen.every(([, auth]) => auth === 'Bearer k'));
+assert.equal(seen.length, 3);
+assert.equal(loaded[0].url, 'https://owl.example');
+
+// The strip: newest first, at most five, and both kinds shown when both exist.
+const blog = (n, at) => ({ key: `b${n}`, tag: 'AI & ML', type: 'Article', title: `b${n}`, summary: '', imageUrl: null, href: `/blogs/${n}`, external: false, at, project: null });
+const blogs = [1, 2, 3, 4, 5, 6].map((n) => blog(n, Date.UTC(2026, 10, 20 + n)));
+const projects = loaded.map(projectPostToFeedItem);
+const feed = mergeFeed(blogs, projects);
+assert.equal(feed.length, 5);
+assert.equal(feed.filter((item) => item.project).length, 2, 'two project posts are kept even when blog posts are newer');
+const manyProjects = [1, 2, 3, 4, 5, 6].map((n) => ({ ...projects[0], key: `p${n}`, at: Date.UTC(2027, 0, n) }));
+assert.equal(mergeFeed(blogs.slice(0, 1), manyProjects).filter((item) => !item.project).length, 1, 'one blog post is all there is');
+assert.equal(mergeFeed(blogs, manyProjects).filter((item) => !item.project).length, 2, 'two blog posts are kept');
+assert.deepEqual(feed.map((i) => i.at), [...feed.map((i) => i.at)].sort((a, b) => b - a), 'still newest first');
+assert.deepEqual(mergeFeed(blogs, []).map((i) => i.key), ['b6', 'b5', 'b4', 'b3', 'b2']);
+assert.deepEqual(mergeFeed([], []), []);
+assert.equal(projects[0].external, true);
+
+console.log('Project posts checks passed.');
