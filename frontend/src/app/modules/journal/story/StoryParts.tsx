@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { creditLine, photoCreditsOf, splitAccent, splitFigure } from '@/lib/journalBody';
+import { creditLine, photoCreditsOf, splitAccent, splitFigure, type Photo } from '@/lib/journalBody';
 import { projectPostHref, sectionOf, type ProjectPost } from '@/lib/latestFeed';
 import { PostLink } from '../JournalRow';
 
@@ -84,6 +84,20 @@ export function longDate(post: Pick<ProjectPost, 'date' | 'datePrecision'>): str
 export function creditOf(caption: string): string {
   const parts = caption.split(' · ');
   return parts.length > 1 ? parts[parts.length - 1] : /photo:/i.test(caption) ? caption : '';
+}
+
+/** A summary identical to the opening paragraph would repeat immediately below the headline. */
+export function StoryIntro({ post }: { post: ProjectPost }) {
+  const normalized = (text: string) => plainText(text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')).replace(/\s+/g, ' ').trim();
+  const opening = post.body.trim().split(/\n\s*\n/, 1)[0] ?? '';
+  if (!post.summary || normalized(post.summary) === normalized(opening)) return null;
+  return <p className="story-claim">{post.summary}</p>;
+}
+
+export function storyCover(post: ProjectPost): Photo | undefined {
+  if (!post.imageUrl) return undefined;
+  const caption = post.imageCaption.replace(/(?:^|\s·\s)Photo(?: by|:).*$/i, '').trim();
+  return { url: post.imageUrl, caption, credit: creditOf(post.imageCaption) };
 }
 
 /** The Journal post before (older) and after (newer) this one: an arrow and the title, nothing else. */

@@ -76,6 +76,56 @@ export function parseJournalBody(body: string): BodyBlock[] {
   return blocks;
 }
 
+export function firstJournalPhoto(body: string): Photo | undefined {
+  return parseJournalBody(body).find((block) => block.type === 'gallery')?.photos[0];
+}
+
+function openingParagraph(text: string): [string, string] | undefined {
+  if (!/^[\p{L}\p{N}“"]/u.test(text)) return undefined;
+  const boundary = /\r?\n[ \t]*\r?\n/.exec(text);
+  const paragraph = boundary ? text.slice(0, boundary.index) : text;
+  // Keep headings, fenced code, and other Markdown blocks together.
+  if (/\n[ \t]*(?:[#>`~]|[-*+]\s|\d+[.)]\s)/.test(paragraph)) return undefined;
+  return [paragraph, boundary ? text.slice(boundary.index + boundary[0].length).trim() : ''];
+}
+
+/** Keep authored photo positions. Give a cover and an older batch of consecutive photos room in the prose. */
+export function placeJournalPhotos(blocks: BodyBlock[], cover?: Photo): BodyBlock[] {
+  const placed: BodyBlock[] = [];
+  const [opening, ...rest] = blocks;
+  const unusedCover = cover && !blocks.some((block) => block.type === 'gallery' && block.photos.some((photo) => photo.url === cover.url));
+  if (unusedCover) {
+    const picture: BodyBlock = { type: 'gallery', photos: [cover] };
+    const first = opening?.type === 'markdown' ? openingParagraph(opening.text) : undefined;
+    if (first) {
+      placed.push({ type: 'markdown', text: first[0] }, picture);
+      blocks = first[1] ? [{ type: 'markdown', text: first[1] }, ...rest] : rest;
+    } else {
+      placed.push(picture);
+    }
+  }
+  for (let index = 0; index < blocks.length; index += 1) {
+    const block = blocks[index];
+    const next = blocks[index + 1];
+    if (block.type !== 'gallery' || block.photos.length < 2 || next?.type !== 'markdown' || !openingParagraph(next.text)) {
+      placed.push(block);
+      continue;
+    }
+    let following = next.text;
+    for (const [photoIndex, photo] of block.photos.entries()) {
+      const paragraph = photoIndex ? openingParagraph(following) : undefined;
+      if (paragraph) {
+        placed.push({ type: 'markdown', text: paragraph[0] });
+        following = paragraph[1];
+      }
+      placed.push({ type: 'gallery', photos: [photo] });
+    }
+    if (following) placed.push({ type: 'markdown', text: following });
+    index += 1;
+  }
+  return placed;
+}
+
 export type Accented = { before: string; accent: string; after: string };
 
 /** `Best Overall at *GISMO*` → the word to set in the lime serif and the text around it; no accent, all `before`. */

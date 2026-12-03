@@ -3,7 +3,8 @@ import { PageSeo } from '@/seo/PageSeo';
 import { JOURNAL_PAGE_SEO } from '@/seo/pageSeoConfig';
 import { useProjectPosts } from '@/lib/projectPosts';
 import { projectPostHref, sectionOf, type PostSection, type ProjectPost } from '@/lib/latestFeed';
-import { JournalRow, PostLink } from './JournalRow';
+import { firstJournalPhoto } from '@/lib/journalBody';
+import { PostLink } from './JournalRow';
 import { Reveal } from './story/StoryParts';
 import '@/modules/lab/lab.css';
 import './journal.css';
@@ -16,7 +17,7 @@ const JOURNAL_TABS: { id: PostSection; label: string }[] = [
 
 const isTab = (value: string | null): value is PostSection => JOURNAL_TABS.some((tab) => tab.id === value);
 
-const MORE: Record<PostSection, string> = { events: 'More events', news: 'More news', articles: 'More articles' };
+const JOURNAL_COVER = '/lab/journal-cover.webp';
 
 /** The Work section's rhythm (the owner's board mock): a wide 4:3, a tall 3:4, a square, a low offset 16:10, repeating. */
 const TILES = ['journal-tile-a', 'journal-tile-b', 'journal-tile-c', 'journal-tile-d'];
@@ -33,11 +34,18 @@ function cardDate(post: ProjectPost): string {
 
 function JournalCard({ post, index }: { post: ProjectPost; index: number }) {
   const href = projectPostHref(post);
+  const image = post.imageUrl || firstJournalPhoto(post.body)?.url || JOURNAL_COVER;
   const title = post.title.replace(/\*([^*]+)\*/g, '$1');
   const inner = (
     <>
       <span className="journal-card-photo">
-        <img src={post.imageUrl ?? ''} alt="" loading={index < 2 ? 'eager' : 'lazy'} decoding="async" />
+        <img
+          src={image}
+          alt=""
+          loading={index < 2 ? 'eager' : 'lazy'}
+          decoding="async"
+          onError={(event) => { if (event.currentTarget.getAttribute('src') !== JOURNAL_COVER) event.currentTarget.src = JOURNAL_COVER; }}
+        />
       </span>
       <span className="journal-card-title">{title}</span>
       <span className="journal-card-date">{cardDate(post)}</span>
@@ -56,13 +64,7 @@ function JournalCard({ post, index }: { post: ProjectPost; index: number }) {
   );
 }
 
-/**
- * /journal (TASK-DB-0170, image grid TASK-DB-0173): the open side of the studio, from the owner's command center across
- * every project, in three tabs: Events, News and Articles. Posts with a picture fill a staggered grid like the home
- * page's Work section (big pictures, a condensed caps title and a plain date); the rest follow as plain rows of a date
- * and a title under "More events". Nothing in mono, no labels (owner, 2026-11-30). The tab lives in the address
- * (?tab=news), so a link or the back button opens the same one. Separate from Writing, the owner's personal blog.
- */
+/** A chronological gallery of the studio's published events, news, and articles. */
 export function JournalPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -72,8 +74,6 @@ export function JournalPage() {
   // With no tab asked for, open the first one that has posts.
   const tab: PostSection = isTab(asked) ? asked : (JOURNAL_TABS.find((t) => byTab(t.id).length)?.id ?? 'events');
   const shown = byTab(tab);
-  const pictured = shown.filter((post) => post.imageUrl);
-  const plain = shown.filter((post) => !post.imageUrl);
 
   return (
     <div className="journal">
@@ -102,31 +102,11 @@ export function JournalPage() {
       ) : shown.length === 0 ? (
         <p className="journal-empty">Nothing yet.</p>
       ) : (
-        <>
-          {pictured.length ? (
-            <section className="journal-grid" aria-label={JOURNAL_TABS.find((t) => t.id === tab)?.label}>
-              {pictured.map((post, index) => (
-                <JournalCard key={`${post.project}-${post.id}`} post={post} index={index} />
-              ))}
-            </section>
-          ) : null}
-          {plain.length ? (
-            <section className="journal-more" aria-labelledby="journal-more-title">
-              {pictured.length ? (
-                <h2 id="journal-more-title" className="journal-more-title">
-                  {MORE[tab]}
-                </h2>
-              ) : null}
-              <ol className="journal-rows">
-                {plain.map((post) => (
-                  <li key={`${post.project}-${post.id}`}>
-                    <JournalRow post={post} />
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ) : null}
-        </>
+        <section className="journal-grid" aria-label={JOURNAL_TABS.find((t) => t.id === tab)?.label}>
+          {shown.map((post, index) => (
+            <JournalCard key={`${post.project}-${post.id}`} post={post} index={index} />
+          ))}
+        </section>
       )}
     </div>
   );

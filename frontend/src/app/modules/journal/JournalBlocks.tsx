@@ -1,9 +1,9 @@
 import { useMemo, type ReactNode } from 'react';
 import { Play } from 'lucide-react';
 import { Article } from '@/modules/lab/Article';
-import { parseJournalBody, type BodyBlock } from '@/lib/journalBody';
+import { parseJournalBody, placeJournalPhotos, type BodyBlock, type Photo } from '@/lib/journalBody';
 import { anchorAllocator, plainHeading } from '@/lib/headingAnchors';
-import { Accent, Figure, Reveal } from './story/StoryParts';
+import { Accent, Figure } from './story/StoryParts';
 import type { ProjectPost } from '@/lib/latestFeed';
 import './journal.css';
 
@@ -28,12 +28,12 @@ function Quote({ block, layout }: { block: Extract<BodyBlock, { type: 'quote' }>
 
 function Gallery({ block }: { block: Extract<BodyBlock, { type: 'gallery' }> }) {
   return (
-    <div className={`journal-gallery journal-gallery-${Math.min(block.photos.length, 3)}`}>
-      {block.photos.map((photo) => (
-        <figure key={photo.url}>
-          <div className="journal-photo">
-            <img src={photo.url} alt={photo.caption || 'Generated image'} loading="lazy" decoding="async" />
-          </div>
+    <div className="journal-gallery">
+      {block.photos.map((photo, index) => (
+        <figure key={`${photo.url}-${index}`}>
+          <a className="journal-photo" href={photo.url} target="_blank" rel="noopener noreferrer" aria-label={photo.caption ? `Open image: ${photo.caption}` : 'Open full-size image'}>
+            <img src={photo.url} alt={photo.caption} loading="lazy" decoding="async" />
+          </a>
           {photo.caption ? <figcaption>{photo.caption}</figcaption> : null}
         </figure>
       ))}
@@ -65,7 +65,7 @@ export function headingsOf(body: string): { text: string; id: string }[] {
     .map((text) => ({ text: plainHeading(text), id: next(text) }));
 }
 
-const WIDE = new Set<BodyBlock['type']>(['stats', 'gallery']);
+const WIDE = new Set<BodyBlock['type']>(['stats']);
 
 /**
  * A Journal post's body in the story page's blocks (TASK-DB-0170): markdown in the article type (its `##` headings as
@@ -73,8 +73,8 @@ const WIDE = new Set<BodyBlock['type']>(['stats', 'gallery']);
  * caption, and the big-number stats band. Each block rises in as it scrolls into view. On an
  * event page, stats and photos run wider than the text column.
  */
-export function JournalStory({ body, layout }: { body: string; layout: StoryLayout }) {
-  const blocks = useMemo(() => parseJournalBody(body), [body]);
+export function JournalStory({ body, layout, cover }: { body: string; layout: StoryLayout; cover?: Photo }) {
+  const blocks = useMemo(() => placeJournalPhotos(parseJournalBody(body), cover), [body, cover]);
   return (
     <div className={`journal-story journal-story-${layout}`}>
       {blocks.map((block, i) => {
@@ -90,9 +90,9 @@ export function JournalStory({ body, layout }: { body: string; layout: StoryLayo
             </div>
           );
         return (
-          <Reveal key={i} className={width}>
+          <div key={i} className={width}>
             {inner}
-          </Reveal>
+          </div>
         );
       })}
     </div>

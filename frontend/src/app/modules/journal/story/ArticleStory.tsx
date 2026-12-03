@@ -3,7 +3,7 @@ import type { ProjectPost } from '@/lib/latestFeed';
 import { projectPostHref } from '@/lib/latestFeed';
 import { headingsOf, JournalSources, JournalStory, JournalTalks } from '../JournalBlocks';
 import { PostLink } from '../JournalRow';
-import { Accent, CreditLine, plainText, PrevNext, Reveal, StoryCta } from './StoryParts';
+import { Accent, CreditLine, plainText, PrevNext, Reveal, storyCover, StoryCta, StoryIntro } from './StoryParts';
 
 /** The Journal posts an article links to, in the order it links them. */
 function linkedPosts(post: ProjectPost, posts: ProjectPost[]): ProjectPost[] {
@@ -33,16 +33,8 @@ export function ArticleStory({ post, posts }: { post: ProjectPost; posts: Projec
         <h1 className="story-article-title">
           <Accent text={post.title} />
         </h1>
-        {post.summary ? <p className="story-claim">{post.summary}</p> : null}
+        <StoryIntro post={post} />
       </Reveal>
-
-      {post.imageUrl ? (
-        <Reveal className="story-article-art">
-          <div className="story-art-frame">
-            <img src={post.imageUrl} alt={post.imageCaption || 'Generated image'} decoding="async" />
-          </div>
-        </Reveal>
-      ) : null}
 
       <div className="story-article-grid">
         {sections.length > 1 ? (
@@ -57,7 +49,7 @@ export function ArticleStory({ post, posts }: { post: ProjectPost; posts: Projec
           <span />
         )}
         <div className="story-article-body">
-          {post.body ? <JournalStory body={post.body} layout="article" /> : null}
+          <JournalStory body={post.body} layout="article" cover={storyCover(post)} />
           <JournalTalks links={post.links} />
           <JournalSources links={post.links} />
           <CreditLine heroCaption={post.imageCaption} body={post.body} />
