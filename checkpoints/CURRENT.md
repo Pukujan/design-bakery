@@ -8,6 +8,7 @@ Feature work resumed on the owner's direction after the DB-0102 rollback. The si
 
 ## Active
 
+- [DB-0173](../tasks/TASK-DB-0173-journal-image-grid.md): the Journal as a staggered image grid like the Work section, plain rows for posts without a picture; waits for the 42 covers (#272's `journal-covers.mjs`, owner's go) before its PR.
 - [DB-0172](../tasks/TASK-DB-0172-journal-plain-rows.md): Journal lists as plain rows (date and title under plain month headings, no mono labels); PR open for the owner.
 - [DB-0171](../tasks/TASK-DB-0171-journal-merge-by-moment.md): the Journal shows a cross-posted event once (merged by the read API's `moment`, Design Bakery's copy first); PR open for the owner.
 - [DB-0170](../tasks/TASK-DB-0170-events-news-sections.md): the Journal (`/journal`): the command-center feed as Events, News and Articles, separate from Writing (the owner's blog); post pages with sources; six-link nav that wraps on phones. Waiting for the owner's look.

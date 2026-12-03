@@ -1,6 +1,6 @@
 import type { ProjectPost } from '@/lib/latestFeed';
 import { JournalSources, JournalStory, JournalTalks } from '../JournalBlocks';
-import { Accent, CreditLine, PrevNext, Reveal, StoryCta } from './StoryParts';
+import { Accent, CreditLine, PrevNext, storyCover, StoryCta, StoryIntro } from './StoryParts';
 
 /**
  * An event (TASK-DB-0170, the owner's chosen GISMO mock, revised 2026-11-30): being in the room, with nothing that
@@ -11,20 +11,12 @@ import { Accent, CreditLine, PrevNext, Reveal, StoryCta } from './StoryParts';
 export function EventStory({ post, posts }: { post: ProjectPost; posts: ProjectPost[] }) {
   return (
     <div className="story story-event">
-      <section className={`story-hero${post.imageUrl ? '' : ' story-hero-plain'}`}>
-        {post.imageUrl ? <img className="story-hero-img" src={post.imageUrl} alt={post.imageCaption || 'Generated image'} decoding="async" /> : null}
-        <h1 className="story-title">
-          <Accent text={post.title} />
-        </h1>
-      </section>
-
+      <header className="story-article-head">
+        <h1 className="story-article-title"><Accent text={post.title} /></h1>
+        <StoryIntro post={post} />
+      </header>
       <div className="story-wrap">
-        {post.summary ? (
-          <Reveal className="story-col">
-            <p className="story-lede">{post.summary}</p>
-          </Reveal>
-        ) : null}
-        {post.body ? <JournalStory body={post.body} layout="event" /> : null}
+        <JournalStory body={post.body} layout="event" cover={storyCover(post)} />
         <div className="story-col">
           <JournalTalks links={post.links} />
           <JournalSources links={post.links} />

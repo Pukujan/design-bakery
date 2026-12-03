@@ -1,12 +1,12 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PageSeo } from '@/seo/PageSeo';
 import { JOURNAL_PAGE_SEO } from '@/seo/pageSeoConfig';
-import { FlowText } from '@/modules/lab/FlowText';
 import { useProjectPosts } from '@/lib/projectPosts';
-import { groupByMonth, sectionOf, type PostSection } from '@/lib/latestFeed';
-import { JournalRow } from './JournalRow';
+import { projectPostHref, sectionOf, type PostSection, type ProjectPost } from '@/lib/latestFeed';
+import { firstJournalPhoto } from '@/lib/journalBody';
+import { PostLink } from './JournalRow';
+import { Reveal } from './story/StoryParts';
 import '@/modules/lab/lab.css';
-import '@/modules/blog/public/list/writing.css';
 import './journal.css';
 
 const JOURNAL_TABS: { id: PostSection; label: string }[] = [
@@ -17,12 +17,54 @@ const JOURNAL_TABS: { id: PostSection; label: string }[] = [
 
 const isTab = (value: string | null): value is PostSection => JOURNAL_TABS.some((tab) => tab.id === value);
 
-/**
- * /journal (TASK-DB-0170): the open side of the studio, from the owner's command center across every project, in
- * three tabs: Events, News and Articles. Each list is plain month headings over rows of a date and a title, nothing in
- * mono and no labels (owner, 2026-11-30). The tab lives in the address (?tab=news), so a link or the back button opens
- * the same one. Separate from Writing, which is the owner's personal blog.
- */
+const JOURNAL_COVER = '/lab/journal-cover.webp';
+
+/** The Work section's rhythm (the owner's board mock): a wide 4:3, a tall 3:4, a square, a low offset 16:10, repeating. */
+const TILES = ['journal-tile-a', 'journal-tile-b', 'journal-tile-c', 'journal-tile-d'];
+
+/** "Nov 30, 2026" under a picture. */
+function cardDate(post: ProjectPost): string {
+  if (!post.date) return '';
+  const at = new Date(`${post.date}T00:00:00Z`);
+  if (Number.isNaN(at.getTime())) return '';
+  if (post.datePrecision === 'year') return String(at.getUTCFullYear());
+  if (post.datePrecision === 'month') return at.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
+function JournalCard({ post, index }: { post: ProjectPost; index: number }) {
+  const href = projectPostHref(post);
+  const image = post.imageUrl || firstJournalPhoto(post.body)?.url || JOURNAL_COVER;
+  const title = post.title.replace(/\*([^*]+)\*/g, '$1');
+  const inner = (
+    <>
+      <span className="journal-card-photo">
+        <img
+          src={image}
+          alt=""
+          loading={index < 2 ? 'eager' : 'lazy'}
+          decoding="async"
+          onError={(event) => { if (event.currentTarget.getAttribute('src') !== JOURNAL_COVER) event.currentTarget.src = JOURNAL_COVER; }}
+        />
+      </span>
+      <span className="journal-card-title">{title}</span>
+      <span className="journal-card-date">{cardDate(post)}</span>
+    </>
+  );
+  return (
+    <Reveal className={`journal-tile ${TILES[index % TILES.length]}`}>
+      {href ? (
+        <PostLink href={href} className="journal-card">
+          {inner}
+        </PostLink>
+      ) : (
+        <div className="journal-card">{inner}</div>
+      )}
+    </Reveal>
+  );
+}
+
+/** A chronological gallery of the studio's published events, news, and articles. */
 export function JournalPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -34,23 +76,18 @@ export function JournalPage() {
   const shown = byTab(tab);
 
   return (
-    <div className="writing journal">
+    <div className="journal">
       <PageSeo {...JOURNAL_PAGE_SEO} />
-      <header className="writing-head">
-        <h1 className="writing-title">
-          <FlowText as="span" text="Journal">
-            Journal
-          </FlowText>
+      <header className="journal-head">
+        <h1 className="journal-title">
+          Jour<em>nal</em>
         </h1>
-      </header>
-
-      <div className="writing-tools">
-        <nav className="writing-topics journal-tabs" aria-label="Journal">
+        <nav className="journal-tabs" aria-label="Journal">
           {JOURNAL_TABS.map((t) => (
             <button
               key={t.id}
               type="button"
-              className="writing-topic"
+              className="journal-tab"
               aria-pressed={tab === t.id}
               onClick={() => navigate(`/journal?tab=${t.id}`, { replace: true })}
             >
@@ -58,29 +95,18 @@ export function JournalPage() {
             </button>
           ))}
         </nav>
-      </div>
+      </header>
 
       {isLoading ? (
-        <p className="writing-empty">Loading</p>
+        <p className="journal-empty">Loading</p>
       ) : shown.length === 0 ? (
-        <p className="writing-empty">Nothing yet.</p>
+        <p className="journal-empty">Nothing yet.</p>
       ) : (
-        <div className="journal-month-list">
-          {groupByMonth(shown).map((group) => (
-            <section key={group.key} className="journal-month" aria-labelledby={`journal-month-${group.key}`}>
-              <h2 id={`journal-month-${group.key}`} className="journal-month-heading">
-                {group.heading}
-              </h2>
-              <ol className="journal-rows">
-                {group.posts.map((post) => (
-                  <li key={`${post.project}-${post.id}`}>
-                    <JournalRow post={post} />
-                  </li>
-                ))}
-              </ol>
-            </section>
+        <section className="journal-grid" aria-label={JOURNAL_TABS.find((t) => t.id === tab)?.label}>
+          {shown.map((post, index) => (
+            <JournalCard key={`${post.project}-${post.id}`} post={post} index={index} />
           ))}
-        </div>
+        </section>
       )}
     </div>
   );

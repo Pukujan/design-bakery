@@ -50,67 +50,6 @@
   opacity: 1;
 }
 
-/* ---- Event: the hero ---- */
-.story-hero {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  height: 100svh;
-  min-height: 40rem;
-  overflow: hidden;
-}
-
-.story-hero-plain {
-  height: 72svh;
-  min-height: 30rem;
-  background: radial-gradient(70% 60% at 20% 100%, color-mix(in oklab, var(--lab-accent) 14%, transparent), transparent 70%);
-}
-
-.story-hero-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1.08);
-  animation: story-drift 18s ease-out forwards;
-  filter: saturate(0.9);
-}
-
-@keyframes story-drift {
-  to {
-    transform: scale(1.01);
-  }
-}
-
-.story-hero::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgb(11 11 10 / 0.55) 0%, rgb(11 11 10 / 0.15) 35%, rgb(11 11 10 / 0.92) 82%, var(--lab-ink) 100%);
-}
-
-.story-hero-plain::after {
-  display: none;
-}
-
-.story-title {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  max-width: 82.5rem;
-  margin: 0 auto;
-  padding: 0 clamp(1rem, 3vw, 2rem) clamp(2.5rem, 7vh, 4rem);
-  font-family: var(--lab-display);
-  font-weight: 800;
-  font-stretch: 75%;
-  font-size: clamp(3.2rem, 11vw, 10rem);
-  line-height: 0.88;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
-  text-wrap: balance;
-}
-
 /* ---- Event: the column, the wide blocks ---- */
 .story-wrap {
   max-width: 82.5rem;
@@ -140,13 +79,6 @@
   padding: 0;
 }
 
-.story-lede {
-  margin: 5rem 0 2rem;
-  font-size: clamp(1.3rem, 2.2vw, 1.55rem);
-  line-height: 1.4;
-  font-weight: 500;
-}
-
 /* ---- Body blocks in the event's voice ---- */
 /* Story text sits on plain ink: no blog reading panel, no rule above each run of text. */
 .journal-post .journal-markdown {
@@ -161,17 +93,6 @@
 
 .story-event .journal-markdown {
   margin-top: 0;
-}
-
-.story-event .journal-markdown h2 {
-  margin: 5.5rem 0 2rem;
-  font-family: var(--lab-display);
-  font-weight: 800;
-  font-stretch: 75%;
-  font-size: clamp(2.6rem, 6vw, 5rem);
-  line-height: 0.9;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
 }
 
 .journal-post .journal-markdown h2 em,
@@ -215,25 +136,6 @@
   font-stretch: 80%;
   font-size: 1.5rem;
   line-height: 1.1;
-}
-
-.journal-quote-event blockquote {
-  font-family: var(--lab-display);
-  font-style: normal;
-  font-weight: 800;
-  font-stretch: 75%;
-  font-size: clamp(2.2rem, 5vw, 4.2rem);
-  line-height: 0.98;
-  text-transform: uppercase;
-}
-
-.journal-quote-event blockquote::before,
-.journal-quote-event blockquote::after {
-  content: none;
-}
-
-.journal-quote-event {
-  margin: 5rem 0;
 }
 
 /* ---- Previous / next and the call to action ---- */
@@ -285,9 +187,8 @@
   font-family: var(--lab-display);
   font-weight: 800;
   font-stretch: 75%;
-  font-size: clamp(1.8rem, 3.4vw, 2.8rem);
-  line-height: 0.95;
-  text-transform: uppercase;
+  font-size: clamp(1.15rem, 2.2vw, 1.7rem);
+  line-height: 1.15;
   transition: color 0.3s;
 }
 
@@ -327,61 +228,35 @@
 
 /* ---- Article ---- */
 .story-article-head {
-  max-width: 82.5rem;
-  margin: 0 auto;
-  padding: clamp(8.5rem, 19vh, 11rem) clamp(1rem, 3vw, 2rem) 0;
+  width: min(100% - 2rem, 45rem);
+  margin-inline: auto;
+  padding-top: clamp(8.5rem, 15vh, 10rem);
 }
 
 .story-article-title,
 .story-news-title {
-  margin: 1.2rem 0 0;
-  max-width: 15ch;
+  margin: 0;
+  max-width: 24ch;
   font-family: var(--lab-display);
-  font-weight: 800;
-  font-stretch: 75%;
-  font-size: clamp(3rem, 8vw, 7.4rem);
-  line-height: 0.9;
+  font-weight: 700;
+  font-stretch: 90%;
+  font-size: clamp(2.1rem, 4.6vw, 4rem);
+  line-height: 1.04;
   letter-spacing: -0.035em;
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 .story-claim {
-  max-width: 34ch;
-  margin: 1.8rem 0 0;
-  font-size: clamp(1.3rem, 2.4vw, 1.9rem);
-  line-height: 1.3;
+  max-width: 60ch;
+  margin: 1.1rem 0 0;
+  font-size: clamp(1.08rem, 1.5vw, 1.32rem);
+  line-height: 1.55;
   font-weight: 500;
 }
 
-.story-article-art {
-  max-width: 82.5rem;
-  margin: clamp(2.5rem, 6vh, 4rem) auto 0;
-  padding: 0 clamp(1rem, 3vw, 2rem);
-}
-
-.story-art-frame {
-  overflow: hidden;
-  border-radius: 2px;
-}
-
-.story-art-frame img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.1, 1);
-}
-
-.story-art-frame:hover img {
-  transform: scale(1.03);
-}
-
-.story-article-art .story-art-frame {
-  aspect-ratio: 21 / 9;
-}
-
-.story-art-caption {
-  margin: 0.7rem 0 0;
+.story-event .journal-story {
+  margin-top: clamp(1.5rem, 4vw, 2.75rem);
 }
 
 .story-article-grid {
@@ -417,16 +292,15 @@
   margin-top: 0;
 }
 
-.story-article .journal-markdown h2 {
-  margin: 3rem 0 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--lab-line);
+.journal-post .journal-markdown h2 {
+  margin: 2.5rem 0 0.85rem;
   font-family: var(--lab-display);
-  font-weight: 800;
-  font-stretch: 75%;
-  font-size: clamp(2rem, 3.6vw, 2.8rem);
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  font-stretch: 90%;
+  font-size: clamp(1.4rem, 2.3vw, 2.1rem);
+  line-height: 1.15;
+  letter-spacing: -0.012em;
+  text-transform: none;
 }
 
 .story-cited h2 {
@@ -472,13 +346,7 @@ a.story-cited-card:hover b {
   border-bottom: 1px solid var(--lab-line);
 }
 
-.story-news-figure {
-  margin-top: 2.5rem;
-}
-
-.story-news-figure .story-art-frame {
-  aspect-ratio: 3 / 2;
-}
+.story-news-main { margin-top: 2rem; }
 
 .story-sheet {
   position: sticky;
@@ -538,10 +406,6 @@ a.story-cited-card:hover b {
     margin-top: 3rem;
   }
 
-  .story-article-art .story-art-frame {
-    aspect-ratio: 4 / 3;
-  }
-
   .story-news-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -557,14 +421,6 @@ a.story-cited-card:hover b {
 }
 
 @media (max-width: 760px) {
-    .story-hero-img {
-    object-position: 30% center;
-  }
-
-    .story-lede {
-    margin-top: 3.5rem;
-  }
-
   .story-next {
     grid-template-columns: 1fr;
   }
@@ -586,18 +442,9 @@ a.story-cited-card:hover b {
     gap: 0.4rem;
   }
 
-  .story-title {
-    padding-bottom: 2.5rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .story-hero-img {
-    animation: none;
-    transform: none;
-  }
-
-  .story-art-frame img,
   .story-next-arrow,
   .story-next-title {
     transition: none;

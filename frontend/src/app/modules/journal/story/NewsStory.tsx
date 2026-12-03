@@ -1,7 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import type { ProjectPost } from '@/lib/latestFeed';
 import { JournalSources, JournalStory, JournalTalks } from '../JournalBlocks';
-import { Accent, CreditLine, longDate, PrevNext, Reveal, StoryCta } from './StoryParts';
+import { Accent, CreditLine, longDate, PrevNext, Reveal, storyCover, StoryCta, StoryIntro } from './StoryParts';
 
 /**
  * News, stories, updates and goals (TASK-DB-0170, the board's fact sheet): the facts first. The title beside a sheet
@@ -40,17 +40,10 @@ export function NewsStory({ post, posts }: { post: ProjectPost; posts: ProjectPo
           <h1 className="story-news-title">
             <Accent text={post.title} />
           </h1>
-          {post.summary ? <p className="story-claim">{post.summary}</p> : null}
+          <StoryIntro post={post} />
         </Reveal>
         <div className="story-news-main">
-          {post.imageUrl ? (
-            <Reveal className="story-news-figure">
-              <div className="story-art-frame">
-                <img src={post.imageUrl} alt={post.imageCaption || 'Generated image'} decoding="async" />
-              </div>
-            </Reveal>
-          ) : null}
-          {post.body ? <JournalStory body={post.body} layout="news" /> : null}
+          <JournalStory body={post.body} layout="news" cover={storyCover(post)} />
           <JournalTalks links={post.links} />
           <JournalSources links={post.links} />
           <CreditLine heroCaption={post.imageCaption} body={post.body} />

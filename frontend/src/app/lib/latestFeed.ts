@@ -156,31 +156,3 @@ export function shortDate(post: Pick<ProjectPost, 'date' | 'datePrecision'>): st
   if (Number.isNaN(at.getTime())) return '';
   return at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
-
-export type MonthGroup<T> = { key: string; heading: string; posts: T[] };
-
-/**
- * A Journal list in plain month groups ("January 2027"), in the order the posts come (newest first); posts without a
- * date go last, under "Not dated".
- */
-export function groupByMonth<T extends Pick<ProjectPost, 'date'>>(posts: T[]): MonthGroup<T>[] {
-  const groups: MonthGroup<T>[] = [];
-  const undated: T[] = [];
-  for (const post of posts) {
-    const month = /^(\d{4})-(\d{2})/.exec(post.date ?? '');
-    if (!month) {
-      undated.push(post);
-      continue;
-    }
-    const key = `${month[1]}-${month[2]}`;
-    let group = groups.find((g) => g.key === key);
-    if (!group) {
-      const heading = new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-      group = { key, heading, posts: [] };
-      groups.push(group);
-    }
-    group.posts.push(post);
-  }
-  if (undated.length) groups.push({ key: 'undated', heading: 'Not dated', posts: undated });
-  return groups;
-}
