@@ -3,6 +3,7 @@
  * with the command center, which writes every body to them:
  *   pull quote   `> quote text — Name, Role` on its own line (verbatim from a source)
  *   photo        `![caption · credit](url)` on its own line; consecutive photo lines form a gallery
+ *   video       a standalone `[Watch …](https://www.linkedin.com/feed/update/urn:li:activity:123/)` link
  *   stats band   `:::stats 17 | Checkpoints from one walk ;; 6 of 8 | Signs read exactly :::`
  *   accent       `*word*` in a title, a quote or a `##` heading marks the one word set in the lime serif
  * Everything else stays markdown. Pure, so scripts/test-project-posts.mjs checks it with plain Node.
@@ -14,11 +15,13 @@ export type Stat = { value: string; label: string };
 export type BodyBlock =
   | { type: 'markdown'; text: string }
   | { type: 'quote'; text: string; name: string; role: string }
+  | { type: 'linkedin-video'; label: string; activity: string }
   | { type: 'gallery'; photos: Photo[] }
   | { type: 'stats'; stats: Stat[] };
 
 const QUOTE = /^>\s*(.+?)\s+[—–]\s+([^,]+?)(?:,\s*(.+))?\s*$/;
 const PHOTO = /^!\[([^\]]*)\]\((\S+?)\)\s*$/;
+const LINKEDIN_VIDEO = /^\[(Watch [^\]]+)\]\(https:\/\/www\.linkedin\.com\/feed\/update\/urn:li:activity:(\d+)\/?\)$/;
 const STATS = /^:::stats\s+(.+?)\s*:::\s*$/;
 
 /** `caption · credit`: the credit is the part after the last ` · `, so a caption may hold one itself. */
@@ -51,7 +54,11 @@ export function parseJournalBody(body: string): BodyBlock[] {
     const quote = QUOTE.exec(trimmed);
     const photo = PHOTO.exec(trimmed);
     const stats = STATS.exec(trimmed);
-    if (quote) {
+    const video = LINKEDIN_VIDEO.exec(trimmed);
+    if (video) {
+      flush();
+      blocks.push({ type: 'linkedin-video', label: video[1], activity: video[2] });
+    } else if (quote) {
       flush();
       blocks.push({ type: 'quote', text: stripQuotes(quote[1]), name: quote[2].trim(), role: (quote[3] ?? '').trim() });
     } else if (photo) {
