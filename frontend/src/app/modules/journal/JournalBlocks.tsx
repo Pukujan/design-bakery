@@ -83,6 +83,20 @@ export function JournalStory({ body, layout, cover }: { body: string; layout: St
         if (block.type === 'quote') inner = <Quote block={block} layout={layout} />;
         else if (block.type === 'gallery') inner = <Gallery block={block} />;
         else if (block.type === 'stats') inner = <Stats block={block} />;
+        else if (block.type === 'linkedin-video')
+          inner = (
+            <figure className="journal-video">
+              <figcaption>
+                <a href={`https://www.linkedin.com/feed/update/urn:li:activity:${block.activity}/`} target="_blank" rel="noopener noreferrer">{block.label} on LinkedIn</a>
+              </figcaption>
+              <iframe
+                src={`https://www.linkedin.com/embed/feed/update/urn:li:activity:${block.activity}`}
+                title={block.label}
+                loading="lazy"
+                allowFullScreen
+              />
+            </figure>
+          );
         else
           inner = (
             <div className="post-body journal-markdown">

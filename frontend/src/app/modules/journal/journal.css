@@ -231,6 +231,28 @@ a.journal-row:hover {
   line-height: 1.5;
 }
 
+.journal-video {
+  margin: 2rem 0;
+}
+
+.journal-video figcaption {
+  margin-bottom: 0.75rem;
+}
+
+.journal-video a {
+  color: var(--lab-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.journal-video iframe {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: clamp(430px, 90vw, 560px);
+  border: 0;
+}
+
 .journal-story .journal-markdown {
   margin-top: 2.5rem;
 }
