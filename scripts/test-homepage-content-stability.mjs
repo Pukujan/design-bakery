@@ -300,7 +300,7 @@ assert.match(labHeaderSource, /<Link to="\/about">About<\/Link>/, 'the nav links
 assert.ok(labHeaderSource.includes('<Link to="/journal">Journal</Link>'), 'the nav links /journal');
 assert.ok(appSource.includes('path="/journal"') && appSource.includes('path="/journal/:project/:slug"'), '/journal is routed');
 const journalSource = await readFile(new URL('./frontend/src/app/modules/journal/JournalPage.tsx', root), 'utf8');
-for (const label of ['Events', 'News', 'Articles']) {
+for (const label of ['Events', 'News', 'Releases']) {
   assert.ok(journalSource.includes(`label: '${label}'`), `the Journal has a ${label} tab`);
 }
 assert.ok(journalSource.includes('/journal?tab='), 'the Journal tab lives in the address');
