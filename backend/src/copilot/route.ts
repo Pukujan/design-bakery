@@ -39,7 +39,7 @@ import { LANE_NAMES, type Lane } from './lanes/types.js';
 import { createTextFilter } from './textFilter.js';
 import { contextBudget, estimateTokens, fitHistory, sanitizeSummary, summarize, summaryBlock, SUMMARY_MAX_CHARS } from './memory.js';
 import { isCutOff, trimToLastSentence } from './truncation.js';
-import { mintVoiceToken, voiceTokenConfigured } from './voiceToken.js';
+import { mintVoiceToken, requestVoiceHubToken, voiceHubConfigured, voiceTokenConfigured } from './voiceToken.js';
 import { clipFor, keepSummary, keptSummary, registerReply, SUMMARY_QUESTION, type KeptReply, type ReplySpeech } from './speech.js';
 
 export type CopilotEvent =
@@ -402,6 +402,14 @@ copilotRouter.post('/voice', async (req, res) => {
     res.status(429).json({ ok: false, code: 'RATE_LIMITED' }); return;
   }
   // `call` is the visitor's session: the page hands it to the voice agent, so the agent's spans join this session in Phoenix.
+  if (voiceHubConfigured()) {
+    warmSpeech();
+    const hubGrant = await requestVoiceHubToken();
+    if (hubGrant) {
+      res.set('cache-control', 'no-store').json({ url: hubGrant.url, token: hubGrant.token, call: session });
+      return;
+    }
+  }
   if (voiceTokenConfigured()) {
     warmSpeech();
     const grant = mintVoiceToken();
