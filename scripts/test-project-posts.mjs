@@ -11,7 +11,7 @@ import {
   dedupeProjectPosts,
   crossPostKey,
 } from '../backend/src/commandCenter/projectPosts.ts';
-import { creditLine, creditName, parseJournalBody, parseStats, splitAccent, splitFigure } from '../frontend/src/app/lib/journalBody.ts';
+import { creditLine, creditName, entityTargetsOf, linkEntitiesInMarkdown, parseJournalBody, parseStats, splitAccent, splitEntityRuns, splitFigure } from '../frontend/src/app/lib/journalBody.ts';
 import { shortDate, mergeFeed, projectPostHref, projectPostToFeedItem, sectionOf } from '../frontend/src/app/lib/latestFeed.ts';
 
 // Unset: the command center's own read API, no key. `off` or a bad address: no config, empty list, no request.
@@ -36,7 +36,7 @@ const config = configFromEnv({
   COMMAND_CENTER_SITE_URLS: 'octo=https://octo.example/latest/{slug},owlswift=https://owl.example,nyc-map-agent=https://nyc.example/posts/{id}',
 });
 assert.equal(config.baseUrl, 'https://cc.example');
-assert.deepEqual(config.projects, ['design-bakery', 'octo', 'nyc-map-agent', 'owlswift']);
+assert.deepEqual(config.projects, ['design-bakery']);
 assert.deepEqual(parseSiteUrls('a=https://x, b = https://y ,c=ftp://z,=https://w'), { a: 'https://x', b: 'https://y' });
 
 // Normalising: odd rows dropped, kind becomes a type word (label is not), the link follows the site template.
@@ -82,6 +82,11 @@ assert.equal(
   null,
   'a profile path on a site with no address has no link',
 );
+assert.equal(
+  normalizeProjectPosts('design-bakery', { posts: [{ id: 1, title: 'x', mentions: [{ name: 'Pujan Bajracharya', url: '/people/pujan-bajracharya' }] }] })[0].mentions[0].url,
+  '/about',
+  'Pujan profile path resolves to /about on Design Bakery',
+);
 assert.deepEqual(normalizeProjectPosts('octo', { error: 'NOT_FOUND' }), []);
 assert.equal(normalizeProjectPosts('nyc-map-agent', { posts: [{ id: 1, title: 'x' }] })[0].url, null, 'no site address, no link');
 assert.equal(normalizeProjectPosts('nyc-map-agent', { posts: [{ id: 7, title: 'x' }] }, config.siteUrls['nyc-map-agent'])[0].url, 'https://nyc.example/posts/7');
@@ -91,9 +96,22 @@ assert.equal(
   'a post without a slug opens the site, not a broken post address',
 );
 
-// Loading: the key goes in a header, a failing project gives nothing, results are merged newest first.
+// Default config fetches only design-bakery so other project posts do not leak into Design Bakery.
+clearProjectPostsCache();
+const defaultSeen = [];
+const defaultLoaded = await loadProjectPosts(config, async (url, init) => {
+  defaultSeen.push([url, init.headers.authorization]);
+  return { ok: true, json: async () => ({ posts: [{ id: 'db1', kind: 'event', title: 'DB event', date: '2026-11-14' }] }) };
+});
+assert.deepEqual(defaultSeen.map(([u]) => u.replace('https://cc.example', '')), ['/api/sites/design-bakery/posts']);
+assert.equal(defaultSeen[0][1], 'Bearer k');
+assert.equal(defaultLoaded.length, 1);
+assert.equal(defaultLoaded[0].project, 'design-bakery');
+
+// Loading with explicit multi-project list: the key goes in a header, a failing project gives nothing, results merge newest first.
 clearProjectPostsCache();
 const seen = [];
+const multiConfig = { ...config, projects: ['design-bakery', 'octo', 'nyc-map-agent', 'owlswift'] };
 const fetcher = async (url, init) => {
   seen.push([url, init.headers.authorization]);
   if (url.includes('/nyc-map-agent/')) throw new Error('down');
@@ -103,7 +121,7 @@ const fetcher = async (url, init) => {
     : [{ id: 'w1', kind: 'story', title: 'Owl story', date: '2026-11-25' }, { id: 'w2', kind: 'story', title: 'Undated' }];
   return { ok: true, json: async () => ({ posts }) };
 };
-const loaded = await loadProjectPosts(config, fetcher);
+const loaded = await loadProjectPosts(multiConfig, fetcher);
 assert.deepEqual(loaded.map((p) => p.id), ['w1', 'o1', 'w2']);
 assert.ok(seen.every(([, auth]) => auth === 'Bearer k'));
 assert.deepEqual(seen.map(([url]) => url.replace('https://cc.example', '')), [
@@ -113,7 +131,7 @@ assert.deepEqual(seen.map(([url]) => url.replace('https://cc.example', '')), [
   '/api/sites/owlswift/posts',
 ]);
 // Within the minute, the failing host is not asked again.
-await loadProjectPosts(config, fetcher);
+await loadProjectPosts(multiConfig, fetcher);
 assert.equal(seen.length, 4, 'answers and failures are both kept for a minute');
 assert.equal(loaded[0].url, 'https://owl.example');
 
@@ -134,11 +152,11 @@ assert.equal(projects[0].external, true);
 
 
 
-// The Journal's tabs (TASK-DB-0170, 0172): events → Events; news → News; articles and stories → Articles; goals,
+// The Journal's tabs (TASK-DB-0170, 0172): events → Events; news → News; articles and stories → Releases; goals,
 // updates and partner cross-posts nowhere. Writing (the owner's blog) never holds these. The kind, slug, body, links and label pass through from the read API.
 assert.deepEqual(
   ['event', 'news', 'story', 'update', 'goal', 'article', 'partner', 'other'].map(sectionOf),
-  ['events', 'news', 'articles', null, null, 'articles', null, null],
+  ['events', 'news', 'releases', null, null, 'releases', null, null],
 );
 const [article] = normalizeProjectPosts(
   'design-bakery',
@@ -291,5 +309,47 @@ assert.notEqual(crossPostKey(at('octo', 'x', 'A')), crossPostKey(at('octo', 'y',
 assert.equal(shortDate({ date: '2027-01-27', datePrecision: 'day' }), 'Jan 27');
 assert.equal(shortDate({ date: '2026-11-01', datePrecision: 'month' }), '', 'a month-precise post shows no day');
 assert.equal(shortDate({ date: null, datePrecision: 'day' }), '');
+
+// Inline entity linking in story intros and markdown bodies (first occurrence only, safe around headings/links/code).
+const gismoEntities = entityTargetsOf({
+  mentions: [
+    { name: 'GISMO NYC', url: 'https://www.gismonyc.org/' },
+    { name: 'Jenny Liu', url: 'https://www.linkedin.com/in/msjennyliu/' },
+    { name: 'Pujan Bajracharya', url: '/about' },
+  ],
+  links: [
+    { label: 'NYC Map Agent', url: 'https://www.design-bakery.com/work/nyc-map-agent' },
+    { label: 'Event page', url: 'https://lu.ma/example' },
+  ],
+});
+assert.deepEqual(
+  gismoEntities.map((e) => e.name),
+  ['Pujan Bajracharya', 'NYC Map Agent', 'GISMO NYC', 'Jenny Liu'],
+  'filters generic link labels and sorts longest-first',
+);
+assert.deepEqual(
+  splitEntityRuns('Congratulations to Pujan Bajracharya and Jenny Liu on NYC Map Agent at GISMO NYC.', gismoEntities),
+  [
+    { text: 'Congratulations to ' },
+    { text: 'Pujan Bajracharya', href: '/about' },
+    { text: ' and ' },
+    { text: 'Jenny Liu', href: 'https://www.linkedin.com/in/msjennyliu/' },
+    { text: ' on ' },
+    { text: 'NYC Map Agent', href: 'https://www.design-bakery.com/work/nyc-map-agent' },
+    { text: ' at ' },
+    { text: 'GISMO NYC', href: 'https://www.gismonyc.org/' },
+    { text: '.' },
+  ],
+);
+const mdUsed = new Set();
+assert.equal(
+  linkEntitiesInMarkdown('## Jenny Liu\n\nPujan Bajracharya and Jenny Liu built `NYC Map Agent`. Jenny Liu presented.', gismoEntities, mdUsed),
+  '## Jenny Liu\n\n[Pujan Bajracharya](/about) and [Jenny Liu](https://www.linkedin.com/in/msjennyliu/) built `NYC Map Agent`. Jenny Liu presented.',
+);
+assert.equal(
+  linkEntitiesInMarkdown('Pujan Bajracharya returned later.', gismoEntities, mdUsed),
+  'Pujan Bajracharya returned later.',
+  'shared used set prevents re-linking across blocks',
+);
 
 console.log('Project posts checks passed.');

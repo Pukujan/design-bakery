@@ -89,15 +89,15 @@ export function blogToFeedItem(
 
 /**
  * Which part of the Journal a command-center post belongs to: events to Events, news to News, articles and stories to
- * Articles. Goals, updates and partner posts are in no tab (owner, via the command-center session, 2026-11-30). The
- * owner's own blog (Writing) is separate and never holds these.
+ * Releases (reserved for flagship studio releases, papers, and essays). Goals, updates and partner posts are in no tab.
+ * The owner's own blog (Writing) is separate and never holds these.
  */
-export type PostSection = 'events' | 'news' | 'articles';
+export type PostSection = 'events' | 'news' | 'releases';
 
 export function sectionOf(kind: string): PostSection | null {
   if (kind === 'event') return 'events';
   if (kind === 'news') return 'news';
-  if (kind === 'article' || kind === 'story') return 'articles';
+  if (kind === 'article' || kind === 'story') return 'releases';
   return null;
 }
 

@@ -255,6 +255,17 @@
   font-weight: 500;
 }
 
+.story-claim a {
+  color: var(--lab-paper);
+  text-decoration: none;
+  border-bottom: 1px solid rgb(242 239 232 / 0.35);
+}
+
+.story-claim a:hover {
+  color: var(--lab-accent);
+  border-color: var(--lab-accent);
+}
+
 .story-event .journal-story {
   margin-top: clamp(1.5rem, 4vw, 2.75rem);
 }

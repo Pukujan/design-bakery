@@ -179,3 +179,129 @@ export function creditLine(heroCredit: string, photoCredits: string[]): string {
 export function photoCreditsOf(body: string): string[] {
   return parseJournalBody(body).flatMap((b) => (b.type === 'gallery' ? b.photos.map((p) => p.credit).filter(Boolean) : []));
 }
+
+export type EntityTarget = { name: string; url: string };
+export type EntityRun = { text: string; href?: string };
+
+const GENERIC_LINK_LABELS = new Set([
+  'event page',
+  'starter repo',
+  'website',
+  'github',
+  'linkedin',
+  'source',
+  'more',
+  'video',
+  'demo',
+  'slides',
+  'paper',
+]);
+
+/** Named mentions and non-generic links on a post, deduped and sorted longest-name-first for clean matching. */
+export function entityTargetsOf(post: {
+  mentions?: readonly { name: string; url: string | null }[];
+  links?: readonly { label: string; url: string; role?: string }[];
+}): EntityTarget[] {
+  const seen = new Set<string>();
+  const out: EntityTarget[] = [];
+  for (const m of post.mentions ?? []) {
+    const name = m.name.trim();
+    if (!name || !m.url) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ name, url: m.url });
+  }
+  for (const l of post.links ?? []) {
+    if (l.role === 'talk') continue;
+    const name = l.label.trim();
+    if (name.length < 3 || !l.url || GENERIC_LINK_LABELS.has(name.toLowerCase())) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ name, url: l.url });
+  }
+  return out.sort((a, b) => b.name.length - a.name.length || a.name.localeCompare(b.name));
+}
+
+const isWordChar = (ch: string | undefined): boolean => Boolean(ch && /[A-Za-z0-9_]/.test(ch));
+
+function findBoundaryMatch(haystack: string, lowerHaystack: string, needleLower: string, from: number): number {
+  let at = lowerHaystack.indexOf(needleLower, from);
+  while (at >= 0) {
+    const before = at > 0 ? haystack[at - 1] : undefined;
+    const after = haystack[at + needleLower.length];
+    if (!isWordChar(before) && !isWordChar(after)) return at;
+    at = lowerHaystack.indexOf(needleLower, at + 1);
+  }
+  return -1;
+}
+
+/** Splits plain text into literal chunks and first-occurrence entity links without matching inside words. */
+export function splitEntityRuns(text: string, targets: readonly EntityTarget[], used: Set<string> = new Set()): EntityRun[] {
+  if (!text || !targets.length) return text ? [{ text }] : [];
+  const lower = text.toLowerCase();
+  const runs: EntityRun[] = [];
+  let pos = 0;
+  while (pos < text.length) {
+    let bestAt = -1;
+    let bestTarget: EntityTarget | null = null;
+    for (const target of targets) {
+      const key = target.name.toLowerCase();
+      if (used.has(key)) continue;
+      const at = findBoundaryMatch(text, lower, key, pos);
+      if (at < 0) continue;
+      if (bestAt < 0 || at < bestAt || (at === bestAt && target.name.length > (bestTarget?.name.length ?? 0))) {
+        bestAt = at;
+        bestTarget = target;
+      }
+    }
+    if (bestAt < 0 || !bestTarget) {
+      runs.push({ text: text.slice(pos) });
+      break;
+    }
+    if (bestAt > pos) runs.push({ text: text.slice(pos, bestAt) });
+    const matched = text.slice(bestAt, bestAt + bestTarget.name.length);
+    runs.push({ text: matched, href: bestTarget.url });
+    used.add(bestTarget.name.toLowerCase());
+    pos = bestAt + bestTarget.name.length;
+  }
+  return runs;
+}
+
+const PROTECTED_MD_TOKEN = /(```[\s\S]*?```|^#{1,6}[ \t]+[^\n]*|`[^`\n]+`|!?\[[^\]]*\]\([^)]*\)|https?:\/\/[^\s)<>]+)/gm;
+
+/** Inserts `[Entity](url)` on the first unlinked prose occurrence of each target, skipping headings, links, and code. */
+export function linkEntitiesInMarkdown(
+  markdown: string,
+  targets: readonly EntityTarget[],
+  used: Set<string> = new Set(),
+): string {
+  if (!markdown || !targets.length) return markdown;
+  const apply = (chunk: string) =>
+    splitEntityRuns(chunk, targets, used)
+      .map((run) => (run.href ? `[${run.text}](${run.href})` : run.text))
+      .join('');
+  let out = '';
+  let last = 0;
+  PROTECTED_MD_TOKEN.lastIndex = 0;
+  for (const match of markdown.matchAll(PROTECTED_MD_TOKEN)) {
+    const at = match.index ?? 0;
+    if (at > last) out += apply(markdown.slice(last, at));
+    const token = match[0];
+    if (token.startsWith('[')) {
+      const close = token.indexOf('](');
+      const label = close > 1 ? token.slice(1, close).toLowerCase() : '';
+      if (label) {
+        for (const t of targets) {
+          const key = t.name.toLowerCase();
+          if (!used.has(key) && findBoundaryMatch(label, label, key, 0) >= 0) used.add(key);
+        }
+      }
+    }
+    out += token;
+    last = at + token.length;
+  }
+  if (last < markdown.length) out += apply(markdown.slice(last));
+  return out;
+}

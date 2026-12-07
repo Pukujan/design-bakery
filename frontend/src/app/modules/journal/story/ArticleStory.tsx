@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { entityTargetsOf } from '@/lib/journalBody';
 import type { ProjectPost } from '@/lib/latestFeed';
 import { projectPostHref } from '@/lib/latestFeed';
 import { headingsOf, JournalSources, JournalStory, JournalTalks } from '../JournalBlocks';
@@ -49,7 +50,7 @@ export function ArticleStory({ post, posts }: { post: ProjectPost; posts: Projec
           <span />
         )}
         <div className="story-article-body">
-          <JournalStory body={post.body} layout="article" cover={storyCover(post)} videoUrl={post.videoUrl} />
+          <JournalStory body={post.body} layout="article" cover={storyCover(post)} videoUrl={post.videoUrl} entities={entityTargetsOf(post)} />
           <JournalTalks links={post.links} />
           <JournalSources links={post.links} />
           <CreditLine heroCaption={post.imageCaption} body={post.body} />

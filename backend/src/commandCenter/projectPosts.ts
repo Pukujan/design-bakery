@@ -7,7 +7,7 @@
  * - COMMAND_CENTER_API_URL   the read API's base, default https://content.design-bakery.com; `off` turns the
  *                            project posts off (the site then shows its own posts only)
  * - COMMAND_CENTER_API_KEY   sent as `Authorization: Bearer <key>` when set (the read API needs none today)
- * - COMMAND_CENTER_PROJECTS  comma list of projects, default `design-bakery,octo,nyc-map-agent,owlswift`
+ * - COMMAND_CENTER_PROJECTS  comma list of projects, default `design-bakery`
  * - COMMAND_CENTER_SITE_URLS `project=url` pairs, comma separated: where a card links, over DEFAULT_SITE_URLS.
  *                            `{slug}` and `{id}` in the url are replaced by the post's, so a site with post pages
  *                            links the post itself; without them a card opens the site; no entry, no link.
@@ -86,7 +86,7 @@ type RawPost = {
 
 export const DEFAULT_BASE_URL = 'https://content.design-bakery.com';
 
-export const DEFAULT_PROJECTS = ['design-bakery', 'octo', 'nyc-map-agent', 'owlswift'] as const;
+export const DEFAULT_PROJECTS = ['design-bakery'] as const;
 
 /**
  * Post pages decided in command-center PR #10. Owlswift's are not decided yet, so its cards have no link; Design
@@ -157,9 +157,10 @@ function postUrl(raw: RawPost, id: string, site: string | undefined): string | n
   return site.replaceAll('{slug}', slug).replaceAll('{id}', encodeURIComponent(id));
 }
 
-/** A mention's link: absolute as given; a profile path (/people/<slug>) on the project's site when that site has an address. */
-function mentionUrl(url: string, site: string | undefined): string | null {
+/** A mention's link: absolute as given; `/people/pujan-bajracharya` -> `/about` on Design Bakery; else profile paths resolve on the project's site when configured. */
+function mentionUrl(url: string, site: string | undefined, project?: string): string | null {
   if (/^https?:\/\//.test(url)) return url;
+  if (project === 'design-bakery' && url === '/people/pujan-bajracharya') return '/about';
   if (!url.startsWith('/') || !site) return null;
   try {
     return new URL(url, new URL(site.replaceAll('{slug}', 'x').replaceAll('{id}', 'x')).origin).toString();
@@ -169,14 +170,14 @@ function mentionUrl(url: string, site: string | undefined): string | null {
 }
 
 /** People and partners a post names: name, link and kind. */
-function normalizeMentions(raw: unknown, site: string | undefined): ProjectPost['mentions'] {
+function normalizeMentions(raw: unknown, site: string | undefined, project?: string): ProjectPost['mentions'] {
   if (!Array.isArray(raw)) return [];
   const out: ProjectPost['mentions'] = [];
   for (const m of raw as Record<string, unknown>[]) {
     const name = text(m?.name);
     if (!name) continue;
     const url = text(m?.url);
-    const mention: ProjectPost['mentions'][number] = { name, url: url ? mentionUrl(url, site) : null };
+    const mention: ProjectPost['mentions'][number] = { name, url: url ? mentionUrl(url, site, project) : null };
     if (text(m?.kind)) mention.kind = text(m?.kind);
     out.push(mention);
   }
@@ -259,7 +260,7 @@ export function normalizeProjectPosts(
       imageCaption: text(raw.image_caption),
       videoUrl: assetUrl(text(raw.video_url), assetBase),
       url: postUrl(raw, id, site),
-      mentions: normalizeMentions(raw.mentions, site),
+      mentions: normalizeMentions(raw.mentions, site, project),
     });
   }
   return out;
