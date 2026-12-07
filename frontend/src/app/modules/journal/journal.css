@@ -253,6 +253,14 @@ a.journal-row:hover {
   border: 0;
 }
 
+.journal-video video {
+  display: block;
+  width: 100%;
+  max-height: 75vh;
+  background: #000;
+  border-radius: 6px;
+}
+
 .journal-story .journal-markdown {
   margin-top: 2.5rem;
 }

@@ -27,6 +27,7 @@ export type ProjectPost = {
   imageUrl: string | null;
   /** Caption and credit of the picture; empty for a generated one. */
   imageCaption: string;
+  videoUrl?: string | null;
   url: string | null;
   /** People and partners the post names, with their public link or null. */
   mentions: { name: string; url: string | null; kind?: string }[];

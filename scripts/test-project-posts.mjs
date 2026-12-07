@@ -223,6 +223,22 @@ assert.deepEqual(talkPost.links[0], {
   label: 'Agents as untrusted', url: 'https://youtube.com/watch?v=1&t=60', role: 'talk', speaker: 'Dick Hardt', title: 'Agents as untrusted', image: 'https://cc/_site/posts/frame.jpg',
 });
 
+const videoNormalized = normalizeProjectPosts(
+  'design-bakery',
+  {
+    posts: [
+      { id: 'v1', title: 'V1', video_url: 'https://content.design-bakery.com/_site/nyc/gismo-presentation.mp4' },
+      { id: 'v2', title: 'V2', video_url: '/_site/nyc/gismo-presentation.mp4' },
+      { id: 'v3', title: 'V3', video_url: 'javascript:alert(1)' },
+    ],
+  },
+  undefined,
+  'https://cc',
+);
+assert.equal(videoNormalized[0].videoUrl, 'https://content.design-bakery.com/_site/nyc/gismo-presentation.mp4');
+assert.equal(videoNormalized[1].videoUrl, 'https://cc/_site/nyc/gismo-presentation.mp4');
+assert.equal(videoNormalized[2].videoUrl, null);
+
 // A post cross-posted to several sites shows once on Design Bakery, from the first project in the list.
 const copy = (project, id, title = 'Best Overall at GISMO', kind = 'event', date = '2026-11-14') =>
   normalizeProjectPosts(project, { posts: [{ id, title, kind, date }] })[0];

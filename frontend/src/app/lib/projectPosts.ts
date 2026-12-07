@@ -26,6 +26,7 @@ function withDefaults(post: ProjectPost): ProjectPost {
     body: post.body ?? '',
     label: post.label ?? '',
     imageCaption: post.imageCaption ?? '',
+    videoUrl: post.videoUrl ?? null,
     links: Array.isArray(post.links) ? post.links : [],
     mentions: Array.isArray(post.mentions) ? post.mentions : [],
   };
