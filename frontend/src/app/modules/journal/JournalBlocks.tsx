@@ -73,10 +73,19 @@ const WIDE = new Set<BodyBlock['type']>(['stats']);
  * caption, and the big-number stats band. Each block rises in as it scrolls into view. On an
  * event page, stats and photos run wider than the text column.
  */
-export function JournalStory({ body, layout, cover }: { body: string; layout: StoryLayout; cover?: Photo }) {
-  const blocks = useMemo(() => placeJournalPhotos(parseJournalBody(body), cover), [body, cover]);
+export function JournalStory({ body, layout, cover, videoUrl }: { body: string; layout: StoryLayout; cover?: Photo; videoUrl?: string | null }) {
+  const blocks = useMemo(() => placeJournalPhotos(parseJournalBody(body), videoUrl ? undefined : cover), [body, cover, videoUrl]);
+  const videoWrap = layout === 'event' ? 'story-col' : undefined;
   return (
     <div className={`journal-story journal-story-${layout}`}>
+      {videoUrl ? (
+        <div className={videoWrap}>
+          <figure className="journal-video journal-video-native">
+            <video src={videoUrl} poster={cover?.url} controls playsInline preload="metadata" />
+            {cover?.caption ? <figcaption>{cover.caption}</figcaption> : null}
+          </figure>
+        </div>
+      ) : null}
       {blocks.map((block, i) => {
         const width = layout === 'event' ? (WIDE.has(block.type) ? 'story-wide' : 'story-col') : undefined;
         let inner: ReactNode;

@@ -16,7 +16,7 @@ export function EventStory({ post, posts }: { post: ProjectPost; posts: ProjectP
         <StoryIntro post={post} />
       </header>
       <div className="story-wrap">
-        <JournalStory body={post.body} layout="event" cover={storyCover(post)} />
+        <JournalStory body={post.body} layout="event" cover={storyCover(post)} videoUrl={post.videoUrl} />
         <div className="story-col">
           <JournalTalks links={post.links} />
           <JournalSources links={post.links} />

@@ -49,7 +49,7 @@ export function ArticleStory({ post, posts }: { post: ProjectPost; posts: Projec
           <span />
         )}
         <div className="story-article-body">
-          <JournalStory body={post.body} layout="article" cover={storyCover(post)} />
+          <JournalStory body={post.body} layout="article" cover={storyCover(post)} videoUrl={post.videoUrl} />
           <JournalTalks links={post.links} />
           <JournalSources links={post.links} />
           <CreditLine heroCaption={post.imageCaption} body={post.body} />

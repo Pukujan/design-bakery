@@ -58,6 +58,7 @@ export type ProjectPost = {
   imageUrl: string | null;
   /** The picture's caption and credit; empty for a generated image. */
   imageCaption: string;
+  videoUrl: string | null;
   /** The post on the project's own site, or null when that site has no address yet. */
   url: string | null;
   /** People and partners the post names, each with their public link (LinkedIn, website) or a consented profile. */
@@ -78,6 +79,7 @@ type RawPost = {
   date_precision?: unknown;
   image_url?: unknown;
   image_caption?: unknown;
+  video_url?: unknown;
   url?: unknown;
   mentions?: unknown;
 };
@@ -255,6 +257,7 @@ export function normalizeProjectPosts(
       datePrecision: precision === 'month' || precision === 'year' ? precision : 'day',
       imageUrl: assetUrl(text(raw.image_url), assetBase),
       imageCaption: text(raw.image_caption),
+      videoUrl: assetUrl(text(raw.video_url), assetBase),
       url: postUrl(raw, id, site),
       mentions: normalizeMentions(raw.mentions, site),
     });
