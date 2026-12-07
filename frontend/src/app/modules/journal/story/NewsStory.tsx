@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
+import { entityTargetsOf } from '@/lib/journalBody';
 import type { ProjectPost } from '@/lib/latestFeed';
 import { JournalSources, JournalStory, JournalTalks } from '../JournalBlocks';
 import { Accent, CreditLine, longDate, PrevNext, Reveal, storyCover, StoryCta, StoryIntro } from './StoryParts';
@@ -43,7 +44,7 @@ export function NewsStory({ post, posts }: { post: ProjectPost; posts: ProjectPo
           <StoryIntro post={post} />
         </Reveal>
         <div className="story-news-main">
-          <JournalStory body={post.body} layout="news" cover={storyCover(post)} videoUrl={post.videoUrl} />
+          <JournalStory body={post.body} layout="news" cover={storyCover(post)} videoUrl={post.videoUrl} entities={entityTargetsOf(post)} />
           <JournalTalks links={post.links} />
           <JournalSources links={post.links} />
           <CreditLine heroCaption={post.imageCaption} body={post.body} />

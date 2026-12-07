@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { creditLine, photoCreditsOf, splitAccent, splitFigure, type Photo } from '@/lib/journalBody';
+import { creditLine, entityTargetsOf, photoCreditsOf, splitAccent, splitEntityRuns, splitFigure, type Photo } from '@/lib/journalBody';
 import { projectPostHref, sectionOf, type ProjectPost } from '@/lib/latestFeed';
 import { PostLink } from '../JournalRow';
 
@@ -91,7 +91,24 @@ export function StoryIntro({ post }: { post: ProjectPost }) {
   const normalized = (text: string) => plainText(text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')).replace(/\s+/g, ' ').trim();
   const opening = post.body.trim().split(/\n\s*\n/, 1)[0] ?? '';
   if (!post.summary || normalized(post.summary) === normalized(opening)) return null;
-  return <p className="story-claim">{post.summary}</p>;
+  const runs = splitEntityRuns(post.summary, entityTargetsOf(post));
+  return (
+    <p className="story-claim">
+      {runs.map((run, index) =>
+        !run.href ? (
+          run.text
+        ) : run.href.startsWith('/') ? (
+          <Link key={index} to={run.href}>
+            {run.text}
+          </Link>
+        ) : (
+          <a key={index} href={run.href} target="_blank" rel="noopener noreferrer">
+            {run.text}
+          </a>
+        ),
+      )}
+    </p>
+  );
 }
 
 export function storyCover(post: ProjectPost): Photo | undefined {

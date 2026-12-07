@@ -12,10 +12,13 @@ import './journal.css';
 const JOURNAL_TABS: { id: PostSection; label: string }[] = [
   { id: 'events', label: 'Events' },
   { id: 'news', label: 'News' },
-  { id: 'articles', label: 'Articles' },
+  { id: 'releases', label: 'Releases' },
 ];
 
-const isTab = (value: string | null): value is PostSection => JOURNAL_TABS.some((tab) => tab.id === value);
+const parseTab = (value: string | null): PostSection | null => {
+  if (value === 'articles') return 'releases';
+  return JOURNAL_TABS.find((tab) => tab.id === value)?.id ?? null;
+};
 
 const JOURNAL_COVER = '/lab/journal-cover.webp';
 
@@ -70,9 +73,9 @@ export function JournalPage() {
   const [searchParams] = useSearchParams();
   const { posts, isLoading } = useProjectPosts();
   const byTab = (id: PostSection) => posts.filter((post) => sectionOf(post.kind) === id);
-  const asked = searchParams.get('tab');
+  const asked = parseTab(searchParams.get('tab'));
   // With no tab asked for, open the first one that has posts.
-  const tab: PostSection = isTab(asked) ? asked : (JOURNAL_TABS.find((t) => byTab(t.id).length)?.id ?? 'events');
+  const tab: PostSection = asked ?? JOURNAL_TABS.find((t) => byTab(t.id).length)?.id ?? 'events';
   const shown = byTab(tab);
 
   return (

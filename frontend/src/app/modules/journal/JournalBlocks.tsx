@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { Play } from 'lucide-react';
 import { Article } from '@/modules/lab/Article';
-import { parseJournalBody, placeJournalPhotos, type BodyBlock, type Photo } from '@/lib/journalBody';
+import { linkEntitiesInMarkdown, parseJournalBody, placeJournalPhotos, type BodyBlock, type EntityTarget, type Photo } from '@/lib/journalBody';
 import { anchorAllocator, plainHeading } from '@/lib/headingAnchors';
 import { Accent, Figure } from './story/StoryParts';
 import type { ProjectPost } from '@/lib/latestFeed';
@@ -73,8 +73,27 @@ const WIDE = new Set<BodyBlock['type']>(['stats']);
  * caption, and the big-number stats band. Each block rises in as it scrolls into view. On an
  * event page, stats and photos run wider than the text column.
  */
-export function JournalStory({ body, layout, cover, videoUrl }: { body: string; layout: StoryLayout; cover?: Photo; videoUrl?: string | null }) {
-  const blocks = useMemo(() => placeJournalPhotos(parseJournalBody(body), videoUrl ? undefined : cover), [body, cover, videoUrl]);
+export function JournalStory({
+  body,
+  layout,
+  cover,
+  videoUrl,
+  entities,
+}: {
+  body: string;
+  layout: StoryLayout;
+  cover?: Photo;
+  videoUrl?: string | null;
+  entities?: readonly EntityTarget[];
+}) {
+  const blocks = useMemo(() => {
+    const raw = placeJournalPhotos(parseJournalBody(body), videoUrl ? undefined : cover);
+    if (!entities?.length) return raw;
+    const used = new Set<string>();
+    return raw.map((block) =>
+      block.type === 'markdown' ? { ...block, text: linkEntitiesInMarkdown(block.text, entities, used) } : block,
+    );
+  }, [body, cover, entities, videoUrl]);
   const videoWrap = layout === 'event' ? 'story-col' : undefined;
   return (
     <div className={`journal-story journal-story-${layout}`}>
