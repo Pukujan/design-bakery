@@ -253,6 +253,124 @@
   }
 }
 
+.story-impact-compact {
+  margin-top: clamp(2rem, 5vh, 3rem);
+}
+
+.story-cap-ledger {
+  margin: clamp(1.75rem, 4vh, 2.5rem) 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.story-cap-row {
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+}
+
+.story-cap-trigger {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.05rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.story-cap-main {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.story-cap-num {
+  color: var(--lab-muted);
+  flex: none;
+}
+
+.story-cap-trigger:hover .story-focus-title,
+.story-cap-row[data-open='true'] .story-focus-title {
+  color: var(--lab-accent);
+}
+
+.story-cap-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex: none;
+}
+
+.story-cap-metric {
+  color: var(--lab-accent);
+}
+
+.story-cap-toggle {
+  color: var(--lab-muted);
+  width: 1ch;
+  text-align: right;
+}
+
+.story-cap-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.story-cap-row[data-open='true'] .story-cap-body {
+  grid-template-rows: 1fr;
+}
+
+.story-cap-body-inner {
+  overflow: hidden;
+}
+
+.story-cap-body-inner .story-focus-desc {
+  margin: 0 0 1.15rem;
+  padding-left: 2.15rem;
+  max-width: 62ch;
+}
+
+.story-cap-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 1.25rem;
+}
+
+.story-cap-link {
+  color: var(--lab-paper);
+  border-bottom: 1px solid var(--lab-accent);
+  padding-bottom: 0.25rem;
+  transition: color 0.2s;
+}
+
+.story-cap-link:hover {
+  color: var(--lab-accent);
+}
+
+@media (max-width: 600px) {
+  .story-cap-trigger {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+
+  .story-cap-meta {
+    padding-left: 2.15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-cap-body {
+    transition: none;
+  }
+}
+
 /* /about (TASK-DB-0168): the about section on its own page, clear of the top bar. */
 .about-page .story {
   padding-top: clamp(7.5rem, 16vh, 9rem);

@@ -317,7 +317,9 @@ const latestSource = await readFile(new URL('./frontend/src/app/modules/lab/LabL
 for (const path of ['/journal', '/blogs']) {
   assert.ok(latestSource.includes(`pathTo('${path}')`), `the Latest strip links ${path}`);
 }
-const order = ['<LabWork />', '<LabExperience />', '<LabLatest />'].map((tag) => labHomeSource.indexOf(tag));
-assert.ok(order.every((i) => i > 0) && order[0] < order[1] && order[1] < order[2], 'the latest strip comes after the portfolio');
+assert.ok(!labHomeSource.includes('<LabExperience'), 'experience moved off the homepage to /about');
+assert.ok(aboutPageSource.includes('<LabExperience'), '/about shows the experience section');
+const order = ['<LabWork />', '<LabLatest />'].map((tag) => labHomeSource.indexOf(tag));
+assert.ok(order.every((i) => i > 0) && order[0] < order[1], 'the latest strip comes after the portfolio');
 
 console.log('Homepage content stability checks passed.');
