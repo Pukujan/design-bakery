@@ -40,8 +40,8 @@ export type Body = {
   density?: (fraction: number) => void;
 };
 
-/** The eased pointer, as the backdrop reads it, and how vivid the screen is (brighter on desktop). */
-export type Look = { sx: number; sy: number; vivid: number };
+/** The eased pointer, viewport vividness, and page scroll progress (0 to 1) the backdrop answers to. */
+export type Look = { sx: number; sy: number; vivid: number; scroll?: number };
 
 /** A small seeded random, so each body looks the same on every visit. */
 export function seeded(seed: number): () => number {
@@ -424,6 +424,137 @@ export function buildSystem(): Body {
       share(starGeometry, count, fraction);
       share(dustGeometry, dustCount, fraction);
       share(sparkleGeometry, sparkleCount, fraction);
+    },
+  };
+}
+
+/** Sweeping full-bleed galaxy wire strands on /about that drift with cursor movement and page scroll. */
+export function buildGalaxy(): Body {
+  const group = new THREE.Group();
+  const tilt = new THREE.Group();
+  const spin = new THREE.Group();
+  tilt.add(spin);
+  group.add(tilt);
+  const rng = seeded(73);
+
+  const wireBlue = new THREE.Color('#3e7dff');
+  const wireCyan = new THREE.Color('#5f9bff');
+  const wireCoral = new THREE.Color('#ff5a5f');
+  const wireViolet = new THREE.Color('#8c6eff');
+
+  const SEGMENTS = 44;
+  const STRANDS = 240;
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const baseColor = new THREE.Color();
+  const cPrev = new THREE.Color();
+  const cNext = new THREE.Color();
+
+  for (let i = 0; i < STRANDS; i++) {
+    const rBase = 2.2 + Math.pow(rng(), 0.72) * 11.3;
+    const eccentricity = 0.68 + rng() * 0.62;
+    const pitch = (rng() - 0.5) * 1.1;
+    const roll = (rng() - 0.5) * 1.4;
+    const zShift = (rng() - 0.5) * 7.5;
+    const yShift = (rng() - 0.5) * 2.6;
+    const startAngle = rng() * Math.PI * 2;
+    const span = (0.38 + rng() * 0.72) * Math.PI;
+    const helixDrift = (rng() - 0.5) * 2.2;
+
+    const pick = rng();
+    const paletteColor = pick < 0.25 ? wireBlue : pick < 0.42 ? wireCyan : pick < 0.68 ? wireCoral : pick < 0.88 ? wireViolet : ACCENT;
+    baseColor.copy(paletteColor).multiplyScalar(0.55 + rng() * 0.55);
+
+    const cosP = Math.cos(pitch);
+    const sinP = Math.sin(pitch);
+    const cosR = Math.cos(roll);
+    const sinR = Math.sin(roll);
+
+    let previous: THREE.Vector3 | null = null;
+    let prevFade = 0;
+    for (let s = 0; s <= SEGMENTS; s++) {
+      const t = s / SEGMENTS;
+      const a = startAngle + t * span;
+      const r = rBase * (1 + 0.14 * Math.sin(a * 2 + i));
+      const lx = Math.cos(a) * r;
+      const ly = Math.sin(a) * r * eccentricity * 0.58 + (t - 0.5) * helixDrift;
+      const lz = Math.sin(a * 0.85 + t * 2.1) * 1.8;
+
+      const rx = lx * cosR - ly * sinR;
+      const ry0 = lx * sinR + ly * cosR;
+      const ry = ry0 * cosP - lz * sinP + yShift;
+      const rz = ry0 * sinP + lz * cosP + zShift;
+
+      const point = new THREE.Vector3(rx, ry, rz);
+      const fade = Math.pow(Math.sin(Math.PI * t), 0.7);
+      if (previous) {
+        positions.push(previous.x, previous.y, previous.z, point.x, point.y, point.z);
+        cPrev.copy(baseColor).multiplyScalar(prevFade);
+        cNext.copy(baseColor).multiplyScalar(fade);
+        colors.push(cPrev.r, cPrev.g, cPrev.b, cNext.r, cNext.g, cNext.b);
+      }
+      previous = point;
+      prevFade = fade;
+    }
+  }
+
+  const lineGeometry = new THREE.BufferGeometry();
+  lineGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  lineGeometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  const lineMaterial = new THREE.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.62,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  spin.add(new THREE.LineSegments(lineGeometry, lineMaterial));
+
+  const dustCount = 260;
+  const dustPositions = new Float32Array(dustCount * 3);
+  for (let i = 0; i < dustCount; i++) {
+    const r = 1.8 + rng() * 11.5;
+    const theta = rng() * Math.PI * 2;
+    dustPositions[i * 3] = Math.cos(theta) * r;
+    dustPositions[i * 3 + 1] = (rng() - 0.5) * 6.5;
+    dustPositions[i * 3 + 2] = Math.sin(theta) * r * 0.6 - 1.5;
+  }
+  const dustGeometry = new THREE.BufferGeometry();
+  dustGeometry.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+  spin.add(
+    new THREE.Points(
+      dustGeometry,
+      new THREE.PointsMaterial({
+        color: PAPER,
+        size: 0.07,
+        map: glowTexture(),
+        transparent: true,
+        opacity: 0.65,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    ),
+  );
+
+  return {
+    group,
+    lensed: false,
+    anchor: () => new THREE.Vector3(0, 0, -1.5),
+    update: (_elapsed, delta, look) => {
+      const scroll = look.scroll ?? 0;
+      spin.rotation.y += delta * 0.045;
+      // Steer gently with the visitor's pointer and glide through the strand field while scrolling.
+      tilt.rotation.y += (look.sx * 0.42 - tilt.rotation.y) * 0.06;
+      tilt.rotation.x += (0.22 + look.sy * 0.32 - tilt.rotation.x) * 0.06;
+      tilt.rotation.z += (scroll * 0.55 - tilt.rotation.z) * 0.06;
+      tilt.position.x += (-look.sx * 1.4 - tilt.position.x) * 0.06;
+      tilt.position.y += (look.sy * 0.85 - tilt.position.y) * 0.06;
+      tilt.position.z += (scroll * 4.0 - tilt.position.z) * 0.06;
+      lineMaterial.opacity = look.vivid > 1 ? 0.62 : 0.48;
+    },
+    density: (fraction) => {
+      share(lineGeometry, STRANDS * SEGMENTS, fraction, 2);
+      share(dustGeometry, dustCount, fraction);
     },
   };
 }

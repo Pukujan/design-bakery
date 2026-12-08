@@ -75,6 +75,7 @@
 }
 
 .latest-deck {
+  --deck-step: 235px;
   position: relative;
   height: 25rem;
   margin-top: 2rem;
@@ -155,6 +156,18 @@
 .latest-card.is-center {
   border-color: color-mix(in oklab, var(--lab-accent) 55%, transparent);
   box-shadow: 0 22px 54px rgb(0 0 0 / 0.65);
+}
+
+.latest-card-side {
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.latest-card-side:hover {
+  border-color: color-mix(in oklab, var(--lab-accent) 45%, transparent);
 }
 
 .latest-card.is-center:hover .latest-title {
@@ -292,6 +305,7 @@
   }
 
   .latest-deck {
+    --deck-step: 155px;
     height: 22.5rem;
   }
 

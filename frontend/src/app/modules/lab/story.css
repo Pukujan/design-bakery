@@ -255,6 +255,13 @@
 
 .story-impact-compact {
   margin-top: clamp(2rem, 5vh, 3rem);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 600px) {
+  .story-impact-compact {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .story-cap-ledger {
