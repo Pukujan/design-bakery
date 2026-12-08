@@ -1,4 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type WheelEvent,
+} from 'react';
 import { Link } from 'react-router-dom';
 import { useReducedMotion } from 'motion/react';
 import { useBlogCategories, useBlogData } from '@/modules/blog/data/blogData';
@@ -113,9 +123,24 @@ export function LabLatest() {
 
   const [topic, setTopic] = useState<DeckTopicId>('releases');
   const [activeIndex, setActiveIndex] = useState(0);
+  const [dragPos, setDragPos] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const userPickedRef = useRef(false);
-  const dragStartX = useRef<number | null>(null);
-  const dragged = useRef(false);
+  const suppressClickRef = useRef(false);
+  const wheelPosRef = useRef<number | null>(null);
+  const wheelTimerRef = useRef<number | null>(null);
+  const gestureRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    startPos: number;
+    currentPos: number;
+    lastX: number;
+    lastTime: number;
+    velocity: number;
+    axis: 'x' | 'y' | null;
+    captured: boolean;
+  } | null>(null);
 
   const firstTopicId = buckets[0]?.id;
   const activeBucket = buckets.find((b) => b.id === topic) ?? buckets[0];
@@ -126,36 +151,151 @@ export function LabLatest() {
     if ((!userPickedRef.current && topic !== firstTopicId) || !buckets.some((b) => b.id === topic)) {
       setTopic(firstTopicId);
       setActiveIndex(0);
+      setDragPos(null);
     }
   }, [buckets, firstTopicId, topic]);
+
+  useEffect(
+    () => () => {
+      if (wheelTimerRef.current !== null) window.clearTimeout(wheelTimerRef.current);
+    },
+    [],
+  );
 
   if (!activeBucket) return null;
 
   const items = activeBucket.items;
-  const safeIndex = Math.min(activeIndex, items.length - 1);
-  const current = items[safeIndex];
+  const maxIndex = Math.max(0, items.length - 1);
+  const safeIndex = Math.min(activeIndex, maxIndex);
+  const displayPos = dragPos ?? safeIndex;
+  const highlightedIndex = Math.max(0, Math.min(maxIndex, Math.round(displayPos)));
+  const current = items[highlightedIndex];
   const dateLabel = current ? formatItemDate(current.at) : '';
+
+  const clampPos = (value: number) => Math.max(0, Math.min(maxIndex, value));
+  const stepPx = () => (typeof window !== 'undefined' && window.innerWidth <= 600 ? 155 : 220);
 
   const step = (delta: number) => {
     if (items.length <= 1) return;
+    setDragPos(null);
     setActiveIndex((cur) => (cur + delta + items.length) % items.length);
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    dragStartX.current = event.clientX;
-    dragged.current = false;
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    if (wheelTimerRef.current !== null) {
+      window.clearTimeout(wheelTimerRef.current);
+      wheelTimerRef.current = null;
+    }
+    wheelPosRef.current = null;
+    const basePos = dragPos ?? safeIndex;
+    const now = performance.now();
+    gestureRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startPos: basePos,
+      currentPos: basePos,
+      lastX: event.clientX,
+      lastTime: now,
+      velocity: 0,
+      axis: null,
+      captured: false,
+    };
+    suppressClickRef.current = false;
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (dragStartX.current === null) return;
-    if (Math.abs(event.clientX - dragStartX.current) > 12) dragged.current = true;
+    const g = gestureRef.current;
+    if (!g || g.pointerId !== event.pointerId) return;
+    const dx = event.clientX - g.startX;
+    const dy = event.clientY - g.startY;
+
+    if (!g.axis) {
+      if (Math.hypot(dx, dy) < 5) return;
+      if (Math.abs(dy) > Math.abs(dx) * 1.35) {
+        g.axis = 'y';
+        gestureRef.current = null;
+        return;
+      }
+      g.axis = 'x';
+      suppressClickRef.current = true;
+      setIsDragging(true);
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        g.captured = true;
+      } catch {
+        // Ignore if capture is unsupported on this pointer.
+      }
+    }
+
+    const pxPerCard = stepPx();
+    const raw = g.startPos - dx / pxPerCard;
+    const clamped = clampPos(raw);
+    const over = raw - clamped;
+    const nextPos = clamped + over * 0.28;
+
+    const now = performance.now();
+    const dt = Math.max(1, now - g.lastTime);
+    const instV = (event.clientX - g.lastX) / dt;
+    g.velocity = g.velocity * 0.55 + instV * 0.45;
+    g.lastX = event.clientX;
+    g.lastTime = now;
+    g.currentPos = nextPos;
+    setDragPos(nextPos);
   };
 
-  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
-    if (dragStartX.current === null) return;
-    const dx = event.clientX - dragStartX.current;
-    dragStartX.current = null;
-    if (Math.abs(dx) > 36) step(dx < 0 ? 1 : -1);
+  const finishDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const g = gestureRef.current;
+    if (!g || g.pointerId !== event.pointerId) return;
+    gestureRef.current = null;
+    if (g.captured) {
+      try {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+      } catch {
+        // Ignore cleanup errors.
+      }
+    }
+    if (g.axis === 'x') {
+      const pxPerCard = stepPx();
+      const projected = g.currentPos - (g.velocity * 170) / pxPerCard;
+      setActiveIndex(Math.round(clampPos(projected)));
+      requestAnimationFrame(() => {
+        suppressClickRef.current = false;
+      });
+    }
+    setDragPos(null);
+    setIsDragging(false);
+  };
+
+  const onWheel = (event: WheelEvent<HTMLDivElement>) => {
+    if (items.length <= 1) return;
+    if (Math.abs(event.deltaX) <= Math.abs(event.deltaY) || Math.abs(event.deltaX) < 2) return;
+    event.preventDefault();
+    const pxPerCard = stepPx();
+    const base = wheelPosRef.current ?? dragPos ?? safeIndex;
+    const raw = base + event.deltaX / pxPerCard;
+    const clamped = clampPos(raw);
+    const nextPos = clamped + (raw - clamped) * 0.28;
+    wheelPosRef.current = nextPos;
+    setIsDragging(true);
+    setDragPos(nextPos);
+
+    if (wheelTimerRef.current !== null) window.clearTimeout(wheelTimerRef.current);
+    wheelTimerRef.current = window.setTimeout(() => {
+      const settled = Math.round(clampPos(wheelPosRef.current ?? safeIndex));
+      wheelPosRef.current = null;
+      wheelTimerRef.current = null;
+      setActiveIndex(settled);
+      setDragPos(null);
+      setIsDragging(false);
+    }, 130);
+  };
+
+  const preventNativeDrag = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -199,6 +339,7 @@ export function LabLatest() {
                 userPickedRef.current = true;
                 setTopic(b.id);
                 setActiveIndex(0);
+                setDragPos(null);
               }}
             >
               {b.label} ({b.total})
@@ -208,17 +349,17 @@ export function LabLatest() {
       </div>
 
       <div
-        className="latest-deck"
+        className={`latest-deck${isDragging ? ' is-dragging' : ''}`}
         tabIndex={0}
         role="region"
         aria-roledescription="carousel"
         aria-label={`${activeBucket.label} deck`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => {
-          dragStartX.current = null;
-        }}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onWheel={onWheel}
+        onDragStart={preventNativeDrag}
         onKeyDown={onKeyDown}
       >
         <div className="latest-ticks latest-ticks-left" aria-hidden="true">
@@ -238,23 +379,28 @@ export function LabLatest() {
 
         <ol className="latest-deck-stage" role="list">
           {items.map((item, idx) => {
-            const offset = idx - safeIndex;
+            const offset = idx - displayPos;
             const abs = Math.abs(offset);
-            const isCenter = offset === 0;
-            const visible = abs <= 2;
+            const isCenter = idx === highlightedIndex;
+            const isSettledCenter = !isDragging && idx === safeIndex;
+            const visible = abs <= 3.2;
+            const rotY = Math.max(-34, Math.min(34, -offset * 26));
+            const scale = Math.max(0.74, 1 - Math.min(abs, 3) * 0.11);
+            const tz = -Math.min(abs, 3) * 32;
             const transform = reduceMotion
               ? `translate(-50%, -50%) translateX(calc(${offset} * var(--deck-step))) scale(${isCenter ? 1 : 0.9})`
-              : `translate(-50%, -50%) translateX(calc(${offset} * var(--deck-step))) translateZ(${isCenter ? 0 : -36}px) rotateY(${isCenter ? 0 : offset > 0 ? -28 : 28}deg) scale(${isCenter ? 1 : 0.86})`;
-            const opacity = visible ? (isCenter ? 1 : abs === 1 ? 0.72 : 0.32) : 0;
+              : `translate(-50%, -50%) translateX(calc(${offset} * var(--deck-step))) translateZ(${tz}px) rotateY(${rotY}deg) scale(${scale})`;
+            const opacity = visible ? Math.max(0, 1 - abs * 0.31) : 0;
 
             const onCardClick = (event: MouseEvent<HTMLElement>) => {
-              if (dragged.current) {
+              if (suppressClickRef.current) {
                 event.preventDefault();
-                dragged.current = false;
+                suppressClickRef.current = false;
                 return;
               }
-              if (!isCenter) {
+              if (!isSettledCenter) {
                 event.preventDefault();
+                setDragPos(null);
                 setActiveIndex(idx);
               }
             };
@@ -269,14 +415,15 @@ export function LabLatest() {
                 style={{
                   transform,
                   opacity,
-                  zIndex: 10 - abs,
+                  zIndex: Math.round(20 - abs * 3),
                   pointerEvents: visible ? 'auto' : 'none',
                 }}
                 aria-hidden={!isCenter}
               >
-                {!isCenter ? (
+                {!isSettledCenter ? (
                   <button
                     type="button"
+                    draggable={false}
                     className={`${cardClass} latest-card-side`}
                     onClick={onCardClick}
                     aria-label={`Center card: ${item.title}`}
@@ -288,11 +435,18 @@ export function LabLatest() {
                     {content}
                   </div>
                 ) : item.external ? (
-                  <a className={cardClass} href={item.href} target="_blank" rel="noopener noreferrer" onClick={onCardClick}>
+                  <a
+                    className={cardClass}
+                    draggable={false}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={onCardClick}
+                  >
                     {content}
                   </a>
                 ) : (
-                  <Link className={cardClass} to={item.href} onClick={onCardClick}>
+                  <Link className={cardClass} draggable={false} to={item.href} onClick={onCardClick}>
                     {content}
                   </Link>
                 )}
@@ -313,7 +467,7 @@ export function LabLatest() {
         </button>
         <p className="latest-pager-status lab-mono">
           <span className="latest-pager-count">
-            {String(safeIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
+            {String(highlightedIndex + 1).padStart(2, '0')} / {String(items.length).padStart(2, '0')}
           </span>
           {dateLabel ? <span> · {dateLabel}</span> : null}
         </p>
