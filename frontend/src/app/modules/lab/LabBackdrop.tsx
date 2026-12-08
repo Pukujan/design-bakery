@@ -6,6 +6,7 @@ import { flowField, type FlowObstacle } from './flow';
 import {
   HORIZON_RADIUS,
   PAPER,
+  buildGalaxy,
   buildHole,
   buildGiant,
   buildPulsar,
@@ -24,7 +25,7 @@ import {
  * screen or in a background tab, and holds one still frame under prefers-reduced-motion.
  */
 
-export type BackdropVariant = 'hole' | 'pulsar' | 'giant' | 'system';
+export type BackdropVariant = 'hole' | 'pulsar' | 'giant' | 'system' | 'galaxy';
 
 const STAR_COUNT = 220;
 const LINK_DISTANCE = 2.1;
@@ -141,6 +142,8 @@ function buildBody(variant: BackdropVariant): Body {
       return buildGiant();
     case 'system':
       return buildSystem();
+    case 'galaxy':
+      return buildGalaxy();
     default:
       return buildHole(seeded(7));
   }
@@ -269,7 +272,7 @@ export function LabBackdrop({
     // A swipe kicks the look in its direction, and it settles back once the finger stops.
     const swipe = { x: 0, y: 0 };
     // What the sky and the bodies answer to: the eased pointer plus the swipe kick.
-    const look = { sx: 0, sy: 0, vivid: 1 };
+    const look = { sx: 0, sy: 0, vivid: 1, scroll: 0 };
     let lastTouch: { x: number; y: number } | null = null;
 
     const onPointer = (event: PointerEvent) => {
@@ -418,6 +421,7 @@ export function LabBackdrop({
       look.sx = pointer.sx + swipe.x;
       look.sy = pointer.sy + swipe.y;
       look.vivid = vividScreen.matches ? DESKTOP_VIVID : 1;
+      look.scroll = scroll.value;
       spin.velocity *= 0.94;
       spin.angle += spin.velocity * delta * 60;
 

@@ -31,8 +31,8 @@ Base path: **none** (`portfolioId: endtoend-engineer`). Includes top `Navigation
 
 | URL | Component | Description |
 |-----|-----------|-------------|
-| `/` | `LabHomePage` | Lab homepage: hero, compact expandable capabilities ledger, selected work, then the Obvious-inspired 3D Latest catalogue deck (blog and studio releases/events/news, TASK-DB-0168); sliding inline rail menu on narrow viewports. |
-| `/about` | `LabAboutPage` | The about text `/admin` edits (`about-content`, `engineering_about_content`) plus work history (`Roles` / `<LabExperience />`), moved off the homepage. |
+| `/` | `LabHomePage` | Lab homepage: hero, compact expandable capabilities ledger with balanced 3-up proof row, selected work, then the Obvious-inspired 3D Latest catalogue deck (with dark sculptural Writing covers replacing legacy illustrations, blog and studio releases/events/news, TASK-DB-0168); full-width sliding mobile menu tray below `760px`. |
+| `/about` | `LabAboutPage` | The about text `/admin` edits (`about-content`, `engineering_about_content`) plus work history (`Roles` / `<LabExperience />`), moved off the homepage over an interactive cursor- and scroll-reactive galaxy wire-strand backdrop (`buildGalaxy`). |
 | `/lab` | `LabHomePage` | Alias of `/` |
 | `/blogs` | `BlogListPage` | Writing: the owner's personal blog only |
 | `/journal` | `JournalPage` | The command-center studio log (`design-bakery` by default, TASK-DB-0170): tabs Events (`event`), News (`news`) and Releases (`article`, `story`, with `?tab=articles` aliased to `releases`); goals, updates and partner posts are in no tab; posts with a picture in a staggered image grid like the home page's Work section (condensed caps title, plain date), the rest as plain rows of a date and a title under "More events"; nothing in mono (TASK-DB-0172, TASK-DB-0173) |

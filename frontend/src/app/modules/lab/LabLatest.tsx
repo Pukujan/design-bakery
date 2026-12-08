@@ -13,6 +13,17 @@ type DeckTopicId = 'releases' | 'writing' | 'events' | 'news';
 
 const DECK_LIMIT = 8;
 
+const WRITING_COVERS = [
+  '/lab/writing/writing-01.jpg',
+  '/lab/writing/writing-02.jpg',
+  '/lab/writing/writing-03.jpg',
+  '/lab/writing/writing-04.jpg',
+  '/lab/writing/writing-05.jpg',
+  '/lab/writing/writing-06.jpg',
+  '/lab/writing/writing-07.jpg',
+  '/lab/writing/writing-08.jpg',
+] as const;
+
 const formatItemDate = (at: number): string => {
   if (!at) return '';
   const d = new Date(at);
@@ -70,7 +81,11 @@ export function LabLatest() {
 
     const writingAll = blogs
       .map((blog) => blogToFeedItem(blog, label, (id) => pathTo(`/blogs/${id}`)))
-      .sort(byNewest);
+      .sort(byNewest)
+      .map((item, index) => ({
+        ...item,
+        imageUrl: WRITING_COVERS[index % WRITING_COVERS.length],
+      }));
 
     const journalItems = (target: 'releases' | 'events' | 'news') =>
       posts
@@ -98,17 +113,21 @@ export function LabLatest() {
 
   const [topic, setTopic] = useState<DeckTopicId>('releases');
   const [activeIndex, setActiveIndex] = useState(0);
+  const userPickedRef = useRef(false);
   const dragStartX = useRef<number | null>(null);
   const dragged = useRef(false);
 
+  const firstTopicId = buckets[0]?.id;
   const activeBucket = buckets.find((b) => b.id === topic) ?? buckets[0];
 
   useEffect(() => {
-    if (activeBucket && activeBucket.id !== topic) {
-      setTopic(activeBucket.id);
+    if (!firstTopicId) return;
+    // Before the visitor picks a tab, default to the lead bucket (Releases) as soon as project posts finish loading.
+    if ((!userPickedRef.current && topic !== firstTopicId) || !buckets.some((b) => b.id === topic)) {
+      setTopic(firstTopicId);
       setActiveIndex(0);
     }
-  }, [activeBucket, topic]);
+  }, [buckets, firstTopicId, topic]);
 
   if (!activeBucket) return null;
 
@@ -177,6 +196,7 @@ export function LabLatest() {
               aria-selected={selected}
               className="latest-topic-tab lab-mono"
               onClick={() => {
+                userPickedRef.current = true;
                 setTopic(b.id);
                 setActiveIndex(0);
               }}
@@ -223,8 +243,8 @@ export function LabLatest() {
             const isCenter = offset === 0;
             const visible = abs <= 2;
             const transform = reduceMotion
-              ? `translate(-50%, -50%) translateX(${offset * 100}%) scale(${isCenter ? 1 : 0.9})`
-              : `translate(-50%, -50%) translateX(${offset * 185}px) translateZ(${isCenter ? 40 : -abs * 95}px) rotateY(${isCenter ? 0 : offset > 0 ? -28 : 28}deg) scale(${isCenter ? 1 : 0.88})`;
+              ? `translate(-50%, -50%) translateX(calc(${offset} * var(--deck-step))) scale(${isCenter ? 1 : 0.9})`
+              : `translate(-50%, -50%) translateX(calc(${offset} * var(--deck-step))) translateZ(${isCenter ? 0 : -36}px) rotateY(${isCenter ? 0 : offset > 0 ? -28 : 28}deg) scale(${isCenter ? 1 : 0.86})`;
             const opacity = visible ? (isCenter ? 1 : abs === 1 ? 0.72 : 0.32) : 0;
 
             const onCardClick = (event: MouseEvent<HTMLElement>) => {
@@ -254,16 +274,25 @@ export function LabLatest() {
                 }}
                 aria-hidden={!isCenter}
               >
-                {!item.href ? (
+                {!isCenter ? (
+                  <button
+                    type="button"
+                    className={`${cardClass} latest-card-side`}
+                    onClick={onCardClick}
+                    aria-label={`Center card: ${item.title}`}
+                  >
+                    {content}
+                  </button>
+                ) : !item.href ? (
                   <div className={cardClass} onClick={onCardClick}>
                     {content}
                   </div>
-                ) : item.external && isCenter ? (
+                ) : item.external ? (
                   <a className={cardClass} href={item.href} target="_blank" rel="noopener noreferrer" onClick={onCardClick}>
                     {content}
                   </a>
                 ) : (
-                  <Link className={cardClass} to={isCenter ? item.href : '#latest'} onClick={onCardClick}>
+                  <Link className={cardClass} to={item.href} onClick={onCardClick}>
                     {content}
                   </Link>
                 )}

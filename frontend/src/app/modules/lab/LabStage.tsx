@@ -12,6 +12,7 @@ import './lab.css';
 
 /** Each part of the site has its own body in the sky: the black hole on /lab and /work, the pulsar on /contact, the red supergiant on /blogs and the star system on /research. */
 function backdropFor(pathname: string): BackdropVariant {
+  if (pathname.startsWith('/about')) return 'galaxy';
   if (pathname.startsWith('/contact')) return 'pulsar';
   if (pathname.startsWith('/blogs') || pathname.startsWith('/journal')) return 'giant';
   if (pathname.startsWith('/research')) return 'system';
