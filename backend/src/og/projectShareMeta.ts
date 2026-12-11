@@ -28,7 +28,7 @@ export function resolveProjectShareMeta(
   siteOrigin: string,
 ): BlogSocialMetaInput & { ogType: 'article' } {
   return {
-    pageTitle: `${project.title} | Design Baker`,
+    pageTitle: `${project.title} | ${SITE_NAME}`,
     description: projectShareDescription(project),
     canonicalUrl: `${siteOrigin}/work/${project.slug}`,
     ogImage: `${siteOrigin}/og/projects/${project.slug}.jpg`,

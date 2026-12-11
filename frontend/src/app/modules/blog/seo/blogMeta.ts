@@ -86,7 +86,7 @@ function toAbsoluteImageUrl(url: string | undefined): string | undefined {
   return u;
 }
 
-export function resolveBlogMeta(blog: Blog, _siteName = 'Design Baker') {
+export function resolveBlogMeta(blog: Blog, _siteName = 'Design Bakery') {
   const seo = normalizeBlogSeo(blog.seo);
   const documentTitle = seo?.metaTitle?.trim() || blog.title.trim();
   const description = seo?.metaDescription?.trim() || blog.excerpt?.trim() || blog.title.trim();

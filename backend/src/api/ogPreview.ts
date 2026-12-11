@@ -31,12 +31,14 @@ import {
   canonicalBlogUrl,
   fetchSpaIndexHtml,
   injectSocialMetaIntoHtmlHead,
+  readEdgeSocialEnv,
   resolveShareMeta,
   stripMarkdownForCrawlers,
   SITE_NAME,
   type BlogListShareItem,
   type BlogSharePayload,
 } from '../og/blogShareHtml.js';
+import { loadProjectPosts, type ProjectPost } from '../commandCenter/projectPosts.js';
 import { resolveCaseStudyShareMeta } from '../og/caseStudyShareMeta.js';
 import { resolveProjectShareMeta } from '../og/projectShareMeta.js';
 import { loadProjects } from '../copilot/knowledge.js';
@@ -50,17 +52,22 @@ const BLOG_DETAIL_RE = new RegExp(`^/(?:${PORTFOLIO_PREFIX}/)?blogs/(\\d+)/?$`);
 const BLOG_LIST_RE = new RegExp(`^/(?:${PORTFOLIO_PREFIX}/)?blogs/?$`);
 const CASE_STUDY_RE = /^\/case-studies\/.+/;
 const WORK_RE = /^\/work\/([a-z0-9-]+)\/?$/;
+const JOURNAL_LIST_RE = /^\/journal\/?$/;
+const JOURNAL_DETAIL_RE = /^\/journal\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/;
 
 /**
- * Everything this router owns, handled or not. Must stay a superset of the four
+ * Everything this router owns, handled or not. Must stay a superset of the six
  * regexes above and a subset of the Caddy `@ogPreview` matcher — the router serves
  * the plain shell for anything in here it does not recognise, so the two drifting
  * apart shows up as a 404 rather than as a broken page.
  */
-const OG_PREFIX_RE = new RegExp(`^/(?:${PORTFOLIO_PREFIX}/)?blogs(?:/|$)|^/case-studies/|^/work/`);
+const OG_PREFIX_RE = new RegExp(`^/(?:${PORTFOLIO_PREFIX}/)?blogs(?:/|$)|^/case-studies/|^/work/|^/journal(?:/|$)`);
 
 const BLOG_LIST_DESCRIPTION =
   'Engineering blog on systems design, AI workflows, document intelligence, legal-tech product engineering, and agent architecture.';
+
+const JOURNAL_LIST_DESCRIPTION =
+  'Events, news and articles from the studio and its projects: Octo, NYC Map Agent, Owlswift and more.';
 
 /** Where the SPA shell is fetched from — the `web` container over the compose network. */
 function shellOrigin(): string {
@@ -276,6 +283,117 @@ async function handleWork(res: Response, slug: string): Promise<void> {
   await serveShellOrUnavailable(res);
 }
 
+function stripAccentMarkers(text: string): string {
+  return text.replace(/\*([^*]+)\*/g, '$1').trim();
+}
+
+function absoluteImageUrl(raw: string | null | undefined, site: string): string {
+  const trimmed = raw?.trim();
+  if (!trimmed) return `${site}${DEFAULT_OG_IMAGE_PATH}`;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `${site}${trimmed.startsWith('/') ? '' : '/'}${trimmed}`;
+}
+
+async function handleJournalList(res: Response): Promise<void> {
+  const site = siteOrigin();
+  const env = readEdgeSocialEnv();
+  const meta = {
+    pageTitle: `Journal | ${SITE_NAME}`,
+    description: JOURNAL_LIST_DESCRIPTION,
+    canonicalUrl: `${site}/journal`,
+    ogImage: `${site}${DEFAULT_OG_IMAGE_PATH}`,
+    imageAlt: `Journal | ${SITE_NAME}`,
+    ogType: 'website' as const,
+    siteName: SITE_NAME,
+    ...env,
+  };
+  if (await serveShell(res, meta)) return;
+  await serveShellUnavailable(res);
+}
+
+async function handleJournalDetail(
+  req: Request,
+  res: Response,
+  project: string,
+  slug: string,
+): Promise<void> {
+  const site = siteOrigin();
+  const canonicalUrl = `${site}/journal/${project}/${slug}`;
+  let post: ProjectPost | undefined;
+  try {
+    const posts = await loadProjectPosts();
+    post = posts.find((p) => p.project === project && p.slug === slug);
+  } catch (err) {
+    console.warn('[og] journal post lookup failed:', err instanceof Error ? err.message : err);
+  }
+
+  if (!post) {
+    await serveShellOrUnavailable(res);
+    return;
+  }
+
+  const cleanTitle = stripAccentMarkers(post.title);
+  const description = post.summary?.trim() || cleanTitle;
+  const ogImage = absoluteImageUrl(post.imageUrl, site);
+  const imageAlt = post.imageCaption?.trim() || cleanTitle;
+  const env = readEdgeSocialEnv();
+  const meta = {
+    pageTitle: `${cleanTitle} | ${SITE_NAME}`,
+    description,
+    canonicalUrl,
+    ogImage,
+    imageAlt,
+    ogType: 'article' as const,
+    publishedTime: post.date ?? undefined,
+    author: 'Pujan Bajracharya',
+    siteName: SITE_NAME,
+    ...env,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: cleanTitle,
+      description,
+      url: canonicalUrl,
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': canonicalUrl,
+      },
+      image: [ogImage],
+      ...(post.date ? { datePublished: post.date } : {}),
+      author: {
+        '@type': 'Person',
+        name: 'Pujan Bajracharya',
+        url: `${site}/about`,
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: SITE_NAME,
+        url: `${site}/`,
+        logo: {
+          '@type': 'ImageObject',
+          url: `${site}${DEFAULT_OG_IMAGE_PATH}`,
+        },
+      },
+    },
+  };
+
+  if (await serveShell(res, meta)) return;
+
+  if (!isLinkPreviewCrawler(req.get('user-agent') ?? '')) {
+    await serveShellUnavailable(res);
+    return;
+  }
+
+  sendHtml(
+    res,
+    buildBlogShareHtml(meta, {
+      excerpt: description,
+      bodyText: post.body ? stripMarkdownForCrawlers(post.body) : undefined,
+    }),
+    OG_CACHE,
+  );
+}
+
 export const ogPreviewRouter = Router();
 
 /**
@@ -319,6 +437,15 @@ ogPreviewRouter.use((req, res, next) => {
   const work = pathname.match(WORK_RE);
   if (work) {
     void handleWork(res, work[1]);
+    return;
+  }
+  const journalDetail = pathname.match(JOURNAL_DETAIL_RE);
+  if (journalDetail) {
+    void handleJournalDetail(req, res, journalDetail[1], journalDetail[2]);
+    return;
+  }
+  if (JOURNAL_LIST_RE.test(pathname)) {
+    void handleJournalList(res);
     return;
   }
   // A path under a blog/case-study prefix this router does not recognise — the SPA

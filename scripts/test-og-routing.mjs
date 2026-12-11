@@ -59,9 +59,17 @@ assert.ok(declarationBlock, 'ogPreview.ts: could not find the path regex declara
 
 const buildMatchers = new Function(
   `${declarationBlock[0]}
-   return { BLOG_DETAIL_RE, BLOG_LIST_RE, CASE_STUDY_RE, WORK_RE, OG_PREFIX_RE };`,
+   return { BLOG_DETAIL_RE, BLOG_LIST_RE, CASE_STUDY_RE, WORK_RE, JOURNAL_LIST_RE, JOURNAL_DETAIL_RE, OG_PREFIX_RE };`,
 );
-const { BLOG_DETAIL_RE, BLOG_LIST_RE, CASE_STUDY_RE, WORK_RE, OG_PREFIX_RE } = buildMatchers();
+const {
+  BLOG_DETAIL_RE,
+  BLOG_LIST_RE,
+  CASE_STUDY_RE,
+  WORK_RE,
+  JOURNAL_LIST_RE,
+  JOURNAL_DETAIL_RE,
+  OG_PREFIX_RE,
+} = buildMatchers();
 
 assert.ok(BLOG_DETAIL_RE instanceof RegExp, 'ogPreview.ts: BLOG_DETAIL_RE is not a RegExp');
 
@@ -72,6 +80,8 @@ function classifyExpress(pathname) {
   if (BLOG_LIST_RE.test(pathname)) return 'list';
   if (CASE_STUDY_RE.test(pathname)) return 'case-study';
   if (WORK_RE.test(pathname)) return 'work';
+  if (JOURNAL_DETAIL_RE.test(pathname)) return 'journal-detail';
+  if (JOURNAL_LIST_RE.test(pathname)) return 'journal-list';
   if (OG_PREFIX_RE.test(pathname)) return 'shell';
   return 'none';
 }
@@ -118,11 +128,20 @@ const CASES = [
   ['/work/maybe-home', true, 'work'],
   ['/work/nyc-map-agent/', true, 'work'],
 
+  // Journal list and story pages (/journal and /journal/<project>/<slug>).
+  ['/journal', true, 'journal-list'],
+  ['/journal/', true, 'journal-list'],
+  ['/journal/design-bakery/hello-world', true, 'journal-detail'],
+  ['/journal/octo/some-release/', true, 'journal-detail'],
+  ['/journal/design-bakery/hello-world/extra', true, 'shell'],
+  ['/journal/Unknown/story', true, 'shell'],
+
   // Not routed: no file, no blog, no case study. The SPA fallback owns these.
   ['/', false, 'none'],
   ['/about', false, 'none'],
   ['/blog', false, 'none'],
   ['/blogsomething', false, 'none'],
+  ['/journals', false, 'none'],
   ['/case-studies', false, 'none'],
   ['/work', false, 'none'],
   ['/endtoend-engineer', false, 'none'],
@@ -134,6 +153,8 @@ const CASES = [
   ['/case-studies/foo.html', false, 'none'],
   ['/blogs/1.html', false, 'none'],
   ['/work/riley.html', false, 'none'],
+  ['/journal.html', false, 'none'],
+  ['/journal/design-bakery/hello-world.html', false, 'none'],
 
   // A non-numeric post id is not a detail route and not a list route, but it is
   // still under the prefix — so the router must serve the shell, not 404. Caddy

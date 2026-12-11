@@ -194,7 +194,10 @@ ${tagsHtml}
 /** Replace homepage SEO tags in the built SPA shell — keeps Vite asset scripts intact. */
 export function injectSocialMetaIntoHtmlHead(
   html: string,
-  meta: BlogSocialMetaInput & { ogType?: 'website' | 'article' },
+  meta: BlogSocialMetaInput & {
+    ogType?: 'website' | 'article';
+    jsonLd?: Record<string, unknown>;
+  },
 ): string {
   const title = escapeHtml(meta.pageTitle);
   const tagsHtml = socialMetaTagsToHtml(
@@ -207,8 +210,11 @@ export function injectSocialMetaIntoHtmlHead(
   const imageSrcLink = meta.ogImage
     ? `\n    <link rel="image_src" href="${escapeHtml(meta.ogImage)}" />`
     : '';
+  const jsonLdScript = meta.jsonLd
+    ? `\n    <script type="application/ld+json">${JSON.stringify(meta.jsonLd).replace(/</g, '\\u003c')}</script>`
+    : '';
 
-  const out = html
+  let out = html
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${title}</title>`)
     .replace(/<meta\s+name="description"[^>]*>/gi, '')
     .replace(/<meta\s+name="robots"[^>]*>/gi, '')
@@ -216,9 +222,13 @@ export function injectSocialMetaIntoHtmlHead(
     .replace(/<link\s+rel="image_src"[^>]*>/gi, '')
     .replace(/<meta\s+(?:name|property)="(?:og:|twitter:|fb:)[^"]+"[^>]*>/gi, '');
 
+  if (meta.jsonLd) {
+    out = out.replace(/<script\s+type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/gi, '');
+  }
+
   const injection = `
     <link rel="canonical" href="${canonical}" />${imageSrcLink}
-${tagsHtml}`;
+${tagsHtml}${jsonLdScript}`;
 
   return out.replace('</head>', `${injection}\n  </head>`);
 }

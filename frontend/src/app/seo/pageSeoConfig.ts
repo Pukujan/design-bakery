@@ -58,7 +58,7 @@ export const PROJECTS_PAGE_SEO: PageSeoConfig = {
 export const CONTACT_PAGE_SEO: PageSeoConfig = {
   title: `Contact | ${SITE_NAME}`,
   description:
-    'Contact Design Baker for engineering collaboration, product design, AI workflow systems, and fullstack development.',
+    'Contact Design Bakery for engineering collaboration, product design, AI workflow systems, and fullstack development.',
   canonicalPath: '/contact',
   ogImage: DEFAULT_OG_IMAGE_PATH,
   imageAlt: `Contact ${SITE_NAME}`,

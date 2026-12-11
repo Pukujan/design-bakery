@@ -14,6 +14,11 @@ const meta = {
   canonicalUrl: 'https://www.design-bakery.com/blogs/23',
   ogImage: 'https://example.com/article.jpg',
   imageAlt: 'Article artwork',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: 'An article & its image',
+  },
 };
 const html = injectSocialMetaIntoHtmlHead(shell, meta);
 for (const [property, value] of Object.entries({
@@ -29,7 +34,9 @@ for (const property of ['og:image:width', 'og:image:height']) {
   assert.ok(tags.length <= 1, `homepage ${property} must not be duplicated`);
   assert.ok(!tags[0]?.[0].includes('content="777"') && !tags[0]?.[0].includes('content="333"'), `homepage ${property} must not leak`);
 }
-assert.ok(!html.includes('Design Baker — AI/ML, product and design engineering'), 'homepage image alt must not leak into article metadata');
-assert.ok(html.includes('href="/favicon.ico"'), 'the crawler shell retains the favicon');
+assert.ok(!html.includes('Design Bakery — AI/ML, product and design engineering'), 'homepage image alt must not leak into article metadata');
+assert.ok(html.includes('href="/favicon.svg"'), 'the crawler shell retains the favicon');
 assert.ok(html.includes('<title>An article &amp; its image</title>'), 'title is escaped');
+assert.ok(html.includes('"@type":"Article"'), 'article JSON-LD is injected');
+assert.ok(!html.includes('"@type":"Organization"'), 'homepage JSON-LD is replaced when article JSON-LD is provided');
 console.log('og-injection: article image tags replace homepage image tags');

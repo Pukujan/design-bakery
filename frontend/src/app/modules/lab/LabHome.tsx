@@ -7,6 +7,7 @@ import { LabWork } from './LabWork';
 import { LabMarquee } from './LabMarquee';
 import { LabCapabilities } from './LabStory';
 import { LabLatest } from './LabLatest';
+import { LabFooter } from './LabFooter';
 import './lab.css';
 
 /** The homepage (TASK-DB-0098), served at / and /lab. About and Roles live on /about. */
@@ -33,9 +34,7 @@ export function LabHome() {
         <LabLatest />
       </main>
 
-      <footer className="lab-footer lab-mono">
-        <span>Design Baker · {new Date().getFullYear()}</span>
-      </footer>
+      <LabFooter />
     </div>
   );
 }
