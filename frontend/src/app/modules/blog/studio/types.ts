@@ -69,7 +69,8 @@ export type PublishKitEditorDraft = {
 
 export const DEFAULT_PUBLISH_KIT_EDITOR_DRAFT: PublishKitEditorDraft = {
   visualStyle: 'auto',
-  visualMode: 'template',
+  // Design Bakery covers are dark technology photos with no text (TASK-DB-0169); the card shows the title.
+  visualMode: 'ai',
   metaTone: 'auto',
   variationOffset: 0,
   stagedVisual: null,
