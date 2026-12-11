@@ -125,6 +125,23 @@ export function JournalStory({
               />
             </figure>
           );
+        else if (block.type === 'youtube-video')
+          inner = (
+            <figure className="journal-video journal-video-youtube">
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${block.videoId}`}
+                title={block.label}
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+              <figcaption>
+                <a href={`https://www.youtube.com/watch?v=${block.videoId}`} target="_blank" rel="noopener noreferrer">
+                  {block.label} on YouTube
+                </a>
+              </figcaption>
+            </figure>
+          );
         else
           inner = (
             <div className="post-body journal-markdown">

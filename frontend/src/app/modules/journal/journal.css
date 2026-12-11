@@ -253,6 +253,14 @@ a.journal-row:hover {
   border: 0;
 }
 
+.journal-video-youtube iframe {
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  background: #000;
+}
+
 .journal-video video {
   display: block;
   width: 100%;
