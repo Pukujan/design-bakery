@@ -212,6 +212,12 @@ assert.deepEqual(parseJournalBody('![NYC Map Agent · the map you can ask · Pro
   url: 'https://x/d.jpg', caption: 'NYC Map Agent · the map you can ask', credit: 'Project art',
 });
 assert.deepEqual(parseJournalBody('> quote — Name')[0], { type: 'quote', text: 'quote', name: 'Name', role: '' });
+assert.deepEqual(parseJournalBody('[Watch Vidal Nikko Luchana\u2019s workshop](https://www.youtube.com/watch?v=NLx6gkPAQgM)'), [
+  { type: 'youtube-video', label: 'Watch Vidal Nikko Luchana\u2019s workshop', videoId: 'NLx6gkPAQgM' },
+]);
+assert.deepEqual(parseJournalBody('[Watch talk](https://youtu.be/NLx6gkPAQgM?si=abc)'), [
+  { type: 'youtube-video', label: 'Watch talk', videoId: 'NLx6gkPAQgM' },
+]);
 assert.deepEqual(parseJournalBody(''), []);
 // Pictures on the command center's host become absolute; Octo's own links point at their Journal pages here.
 assert.equal(
