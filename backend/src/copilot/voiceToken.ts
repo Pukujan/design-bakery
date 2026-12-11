@@ -13,6 +13,44 @@ export function voiceTokenConfigured(): boolean {
   return Boolean(process.env.VOICE_LIVEKIT_KEY?.trim() && process.env.VOICE_LIVEKIT_SECRET?.trim());
 }
 
+export function voiceHubConfigured(): boolean {
+  return Boolean(
+    process.env.VOICE_HUB_URL?.trim() &&
+      process.env.VOICE_HUB_KEY?.trim() &&
+      process.env.VOICE_HUB_AGENT_ID?.trim(),
+  );
+}
+
+/** Requests a room grant from the shared Voice Hub (`POST /api/agents/<id>/call`), or null on fallback. */
+export async function requestVoiceHubToken(
+  stack = process.env.VOICE_STACK?.trim() || 'english-fast',
+): Promise<VoiceGrant | null> {
+  const hubUrl = process.env.VOICE_HUB_URL?.trim().replace(/\/$/, '');
+  const hubKey = process.env.VOICE_HUB_KEY?.trim();
+  const agentId = process.env.VOICE_HUB_AGENT_ID?.trim();
+  if (!hubUrl || !hubKey || !agentId) return null;
+  try {
+    const resp = await fetch(`${hubUrl}/api/agents/${encodeURIComponent(agentId)}/call`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${hubKey}` },
+      body: JSON.stringify({
+        participant_name: 'visitor',
+        client_id: 'design-bakery-web',
+        attributes: { 'copilot.stack': stack, 'copilot.language': '' },
+      }),
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!resp.ok) return null;
+    const data = (await resp.json()) as { livekit_url?: unknown; token?: unknown; room?: unknown };
+    if (typeof data.livekit_url !== 'string' || typeof data.token !== 'string' || typeof data.room !== 'string') {
+      return null;
+    }
+    return { url: data.livekit_url, token: data.token, room: data.room };
+  } catch {
+    return null;
+  }
+}
+
 /** The token for a caller in a new room. `stack` is the voice stack (voice-agent/stacks.json) the agent loads. */
 export function mintVoiceToken(stack = process.env.VOICE_STACK?.trim() || 'english-fast'): VoiceGrant {
   const key = process.env.VOICE_LIVEKIT_KEY?.trim() ?? '';
