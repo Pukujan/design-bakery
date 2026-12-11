@@ -14,7 +14,7 @@
  * `backend/src/og/blogShareHtml.ts`.
  */
 
-export const SITE_NAME = 'Design Baker';
+export const SITE_NAME = 'Design Bakery';
 /** Publish kit OG output size */
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;

@@ -838,9 +838,22 @@ a.lab-chip--solid[data-agent-hover] {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 1.5rem;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  border-top: 1px solid var(--lab-line);
   padding: 3rem clamp(1rem, 3vw, 2.5rem);
   color: var(--lab-muted);
+}
+
+.lab-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+}
+
+.lab-footer a {
+  transition: color 0.2s;
 }
 
 .lab-footer a:hover,

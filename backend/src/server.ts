@@ -8,6 +8,7 @@ import { coverStudioLibraryRouter } from './api/coverStudioLibrary.js';
 import { mediaLibraryRouter } from './api/mediaLibrary.js';
 import { ogPreviewRouter } from './api/ogPreview.js';
 import { publishKitRouter } from './api/publishKit.js';
+import { sitemapRouter } from './api/sitemap.js';
 import { copilotRouter } from './copilot/route.js';
 import { startNewsScheduler } from './copilot/news.js';
 import { isOriginAllowed, loadServerEnv } from './config/env.js';
@@ -45,6 +46,9 @@ app.use('/api/content', requireAdmin, contentRouter);
 app.use('/api/publish-kit', requireAdmin, publishKitRouter);
 app.use('/api/media-library', requireAdmin, mediaLibraryRouter);
 app.use('/api/cover-studio-library', requireAdmin, coverStudioLibraryRouter);
+
+// Dynamic /sitemap.xml merging base pages, blogs, and live Journal stories.
+app.use(sitemapRouter);
 
 // Link-preview / crawler Open Graph rendering for the SPA blog and case-study
 // routes (issue #80 Step E). These are the public site paths, not `/api/*`: Caddy

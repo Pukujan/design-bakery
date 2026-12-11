@@ -16,7 +16,7 @@ export function LabLogo() {
   }, [reduceMotion]);
 
   return (
-    <Link to="/" className="lab-logo" aria-label="Design Baker, home">
+    <Link to="/" className="lab-logo" aria-label="Design Bakery, home">
       D
       <motion.span
         key={fontIndex}

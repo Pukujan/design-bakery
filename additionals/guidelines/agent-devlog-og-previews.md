@@ -4,7 +4,7 @@
 |-------|-------|
 | **Document date** | 2026-10-07 |
 | **Created** | 2026-10-07 |
-| **Last updated** | 2026-11-08 |
+| **Last updated** | 2026-12-11 |
 
 **For Cursor agents.** Read before touching the link-preview router, the Caddyfile's
 `@ogPreview` / `handle_errors` blocks, the `ogPreviewRouter` mount in `server.ts`, or
@@ -14,6 +14,7 @@ either copy of `blogSocialMeta.ts`.
 
 | Date | Notes |
 |------|--------|
+| 2026-12-11 | `/journal` and `/journal/<project>/<slug>` get server-side OG/canonical/Article JSON-LD (`JOURNAL_LIST_RE`, `JOURNAL_DETAIL_RE`, `OG_PREFIX_RE` updated with `^/journal(?:/|$)` and Caddy matchers updated with `|^/journal(?:/.*)?$`). Fixed `Design Baker` → `Design Bakery` across SEO defaults and added dynamic `/sitemap.xml` (`backend/src/api/sitemap.ts`, proxied before `@exactFile` with `@sitemapFallback` in `handle_errors`). |
 | 2026-11-08 | `/work/<slug>` project pages get their own card (TASK-DB-0159): `WORK_RE` + `handleWork` read the project from `loadProjects()` (Octo first, then the repo JSON); meta from `backend/src/og/projectShareMeta.ts`; image `/og/projects/<slug>.jpg` (1200×630, cut from the cover). Both Caddy matchers gained `\|^/work/[a-z0-9-]+/?$`. |
 | 2026-11-02 | Default social image moved to `/images/design-baker-social.png` to give the current branding a fresh preview URL; retain the old asset for existing links. |
 | 2026-10-07 | Created. Replaces the Vercel Edge middleware (`middleware.ts`, deleted) with a router in the `api` container behind Caddy (TASK-DB-0077, issue #80 Step E). |

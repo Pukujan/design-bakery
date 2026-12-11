@@ -5,8 +5,10 @@ import { useProjectRecords, type ProjectRecord } from '../../lib/portfolioDocs';
 import { orderProjectsForShowcase, PROJECT_CATEGORY_LABEL, isProjectCategory } from '../../lib/projectOrder';
 import { NotFoundPage } from '../../components/NotFoundPage';
 import { PageSeo } from '@/seo/PageSeo';
+import { SITE_NAME } from '@/seo/siteSeoDefaults';
 import { copilot } from '../copilot/store';
 import { FlowText } from '../lab/FlowText';
+import { LabFooter } from '../lab/LabFooter';
 import '../lab/lab.css';
 import './work.css';
 
@@ -58,7 +60,7 @@ export function WorkPage() {
   return (
     <div className="lab-root work-root" style={{ '--work-bg': project.color, '--work-accent': project.accentColor } as React.CSSProperties}>
       <PageSeo
-        title={`${project.title} | Design Baker`}
+        title={`${project.title} | ${SITE_NAME}`}
         description={shareDescription(project)}
         canonicalPath={`/work/${project.slug}`}
         ogImage={`/og/projects/${project.slug}.jpg`}
@@ -179,10 +181,7 @@ export function WorkPage() {
         </Link>
       </main>
 
-      <footer className="lab-footer lab-mono">
-        <span>Design Baker · {new Date().getFullYear()}</span>
-        <Link to="/lab">All work →</Link>
-      </footer>
+      <LabFooter extraLink={<Link to="/lab">All work →</Link>} />
     </div>
   );
 }
