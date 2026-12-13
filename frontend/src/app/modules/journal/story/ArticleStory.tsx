@@ -29,7 +29,7 @@ export function ArticleStory({ post, posts }: { post: ProjectPost; posts: Projec
   const sections = useMemo(() => headingsOf(post.body), [post.body]);
   const cited = useMemo(() => linkedPosts(post, posts), [post, posts]);
   return (
-    <div className="story story-article">
+    <div className="story-article">
       <Reveal className="story-article-head">
         <h1 className="story-article-title">
           <Accent text={post.title} />
