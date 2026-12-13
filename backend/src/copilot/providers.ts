@@ -39,11 +39,17 @@ const TABLE = [
   { id: 'openrouter', label: 'OpenRouter free', keyEnv: 'SMART_OPENROUTER_KEY', modelEnv: 'SMART_OPENROUTER_MODEL', model: 'nvidia/nemotron-3.5-super-vl:free', target: 'https://openrouter.ai/api/v1' },
 ] as const;
 
-export function smartProviders(env: Env = process.env): Provider[] {
-  return TABLE.flatMap((t) => {
+export function smartProviders(env: Env = process.env, voice = false): Provider[] {
+  const providers: Provider[] = TABLE.flatMap((t) => {
     const key = env[t.keyEnv]?.trim();
     return key ? [{ id: t.id, label: t.label, model: env[t.modelEnv]?.trim() || t.model, target: t.target, key }] : [];
   });
+  // Only live calls use the private fleet proxy. The proxy supplies upstream authentication.
+  const model = env.VOICE_LITELLM_MODEL?.trim();
+  if (voice && model) {
+    providers.unshift({ id: 'mistral', label: 'Mistral (voice via LiteLLM)', model, target: 'http://lite-llm/v1', key: '' });
+  }
+  return providers;
 }
 
 /** Dev: InferHub with INFERHUB_MODEL, or nothing when no key is set. */
@@ -61,7 +67,7 @@ export function devProvider(env: Env = process.env): Provider | null {
 
 /** AGENT_PROFILE, else smart when any smart provider is set. Smart with no keys gives dev. */
 export function pickProfile(env: Env = process.env): Profile {
-  const hasSmart = smartProviders(env).length > 0;
+  const hasSmart = smartProviders(env, true).length > 0;
   const want = env.AGENT_PROFILE === 'dev' || env.AGENT_PROFILE === 'smart' ? env.AGENT_PROFILE : hasSmart ? 'smart' : 'dev';
   return want === 'smart' && hasSmart ? 'smart' : 'dev';
 }
@@ -74,6 +80,7 @@ export const isWorkingKey = (key: string): boolean => key.startsWith('octo_tmp_'
 /** Where one call to `path` (e.g. "/chat/completions") goes, and the headers that reach it. */
 export function routeFor(p: Provider, path: string, env: Env = process.env): { url: string; headers: Record<string, string> } {
   const upstream = `${p.target}${path}`;
+  if (p.id === 'mistral') return { url: upstream, headers: {} };
   const auth = { authorization: `Bearer ${p.key}` };
   return isWorkingKey(p.key)
     ? { url: `${octoOrigin(env)}/api/vault/proxy`, headers: { ...auth, 'x-octo-target': upstream } }

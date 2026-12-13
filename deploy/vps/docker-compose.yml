@@ -76,6 +76,8 @@ services:
       # The shared speech gateway (the voice worker's SPEECH_URL): the API asks it to load this project's speech models
       # on the Pro when a visitor reaches for the call button, so the first words of a call are not heard late.
       SPEECH_GATEWAY_URL: ${VOICE_SPEECH_URL:-http://host.docker.internal:18800}
+      # Only the reply model for live calls. Set to an empty string to disable.
+      VOICE_LITELLM_MODEL: ${VOICE_LITELLM_MODEL-vibe/mistral-medium}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     logging:

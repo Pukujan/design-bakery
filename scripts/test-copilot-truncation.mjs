@@ -97,4 +97,15 @@ assert.deepEqual(h.byHealth([{ id: 'a' }, { id: 'openrouter' }, { id: 'c' }], tr
   assert.deepEqual(hh.byHealth(list, false).map((p) => p.id), ['haiku', 'deepseek', 'openrouter'], 'haiku first in a chat');
 }
 
-console.log('copilot truncation: 9 groups ok');
+// 10. The private route belongs only to live calls, before the hosted fallback chain.
+{
+  const { smartProviders, routeFor } = await import('../backend/lib/copilot/providers.js');
+  const env = { SMART_ANTHROPIC_KEY: 'test', VOICE_LITELLM_MODEL: 'vibe/mistral-medium' };
+  assert.deepEqual(smartProviders(env).map(p => p.id), ['haiku']);
+  const voice = smartProviders(env, true);
+  assert.deepEqual(h.byHealth([...voice].reverse(), true).map(p => p.id), ['mistral', 'haiku']);
+  assert.deepEqual(routeFor(voice[0], '/chat/completions'), { url: 'http://lite-llm/v1/chat/completions', headers: {} });
+  assert.deepEqual(smartProviders({ ...env, VOICE_LITELLM_MODEL: '' }, true).map(p => p.id), ['haiku']);
+}
+
+console.log('copilot truncation: 10 groups ok');

@@ -238,7 +238,7 @@ function onlyLaneTools<T extends Record<string, unknown>>(lane: Lane, tools: T):
 /** The providers a lane may use, in health order. Without a lane, all of them (the summary and /config use that). */
 function chain(voice = false, lane?: Lane): Provider[] {
   const dev = devProvider();
-  const smart = pickProfile() === 'smart' ? byHealth(smartProviders(), voice) : [];
+  const smart = pickProfile() === 'smart' ? byHealth(smartProviders(process.env, voice), voice) : [];
   if (smart.length) startWatcher();
   const all = dev ? [...smart, dev] : smart;
   return lane ? all.filter((p) => lane.manifest.providers.includes(p.id)) : all;

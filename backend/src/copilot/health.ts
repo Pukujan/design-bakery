@@ -19,7 +19,7 @@ export interface Health {
 
 const state = new Map<string, Health>();
 const FREE_LAST = 'openrouter';
-/** The owner's pick (TASK-DB-0147, again for calls in TASK-DB-0151): Claude Haiku answers first whenever it is healthy, on a call too. */
+/** The owner's pick (TASK-DB-0147, again for calls in TASK-DB-0151): Claude Haiku leads the hosted fallbacks after the optional voice provider. */
 const FIRST = 'haiku';
 
 /**
@@ -53,13 +53,14 @@ export function byHealth<T extends { id: string }>(providers: T[], fastest = fal
   // The free model is a reasoning model: it answers the probe's two-line prompt first, then takes up to 16 s on a real
   // 8k-token prompt. It stays the last resort of the healthy ones, never ranked by the probe.
   const first = healthy.filter((p) => p.id === FIRST);
+  const voiceFirst = healthy.filter((p) => p.id === 'mistral');
   const free = healthy.filter((p) => p.id === FREE_LAST);
-  const paid = healthy.filter((p) => p.id !== FREE_LAST && p.id !== FIRST);
+  const paid = healthy.filter((p) => p.id !== FREE_LAST && p.id !== FIRST && p.id !== 'mistral');
   if (fastest) paid.sort((a, b) => (ms(a) === Infinity || ms(b) === Infinity ? 0 : ms(a) - ms(b)));
-  return [...first, ...paid, ...free, ...providers.filter(failing)];
+  return [...voiceFirst, ...first, ...paid, ...free, ...providers.filter(failing)];
 }
 
-export function healthReport(providers: Provider[] = smartProviders()) {
+export function healthReport(providers: Provider[] = smartProviders(process.env, true)) {
   return providers.map((p) => ({ id: p.id, label: p.label, model: p.model, ...state.get(p.id) }));
 }
 
@@ -120,10 +121,10 @@ let started = false;
 
 /** Probe now and every five minutes; renew keys now and daily. Starts once. */
 export function startWatcher(log: (m: string) => void = console.warn): void {
-  if (started || smartProviders().length === 0) return;
+  if (started || smartProviders(process.env, true).length === 0) return;
   started = true;
   const probeAll = async () => {
-    for (const p of smartProviders()) {
+    for (const p of smartProviders(process.env, true)) {
       const before = state.get(p.id)?.ok;
       const h = await probe(p);
       state.set(p.id, h);
@@ -131,7 +132,7 @@ export function startWatcher(log: (m: string) => void = console.warn): void {
     }
   };
   const renewAll = async () => {
-    for (const p of smartProviders()) if (!(await renew(p))) log(`[copilot] ${p.label} working key renewal failed`);
+    for (const p of smartProviders(process.env, true)) if (!(await renew(p))) log(`[copilot] ${p.label} working key renewal failed`);
   };
   void probeAll();
   void renewAll();
