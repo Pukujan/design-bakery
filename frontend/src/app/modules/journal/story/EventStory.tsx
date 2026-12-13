@@ -11,7 +11,7 @@ import { Accent, CreditLine, PrevNext, storyCover, StoryCta, StoryIntro } from '
  */
 export function EventStory({ post, posts }: { post: ProjectPost; posts: ProjectPost[] }) {
   return (
-    <div className="story story-event">
+    <div className="story-event">
       <header className="story-article-head">
         <h1 className="story-article-title"><Accent text={post.title} /></h1>
         <StoryIntro post={post} />

@@ -403,8 +403,10 @@ a.story-cited-card:hover b {
   border-color: var(--lab-accent);
 }
 
-@media (max-width: 1000px) {
+/* With narrower screens, the fixed side columns leave too little room for prose. */
+@media (max-width: 72rem) {
   .story-article-grid {
+    max-width: 49rem;
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -416,7 +418,9 @@ a.story-cited-card:hover b {
     position: static;
     margin-top: 3rem;
   }
+}
 
+@media (max-width: 1000px) {
   .story-news-grid {
     grid-template-columns: minmax(0, 1fr);
   }

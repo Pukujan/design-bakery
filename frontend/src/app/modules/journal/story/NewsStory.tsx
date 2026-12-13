@@ -35,7 +35,7 @@ export function NewsStory({ post, posts }: { post: ProjectPost; posts: ProjectPo
       </>,
     ]);
   return (
-    <div className="story story-news">
+    <div className="story-news">
       <div className="story-news-grid">
         <Reveal className="story-news-head">
           <h1 className="story-news-title">
