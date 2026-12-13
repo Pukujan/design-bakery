@@ -249,3 +249,9 @@ serves them (`backend/src/api/ogPreview.ts`) and the Caddyfile routes those path
   the saved one, and allows `SONGS_PER_VISITOR_DAY` (2) per visitor and `SONGS_PER_DAY` (20) for the whole site; the
   owner's own addresses (`COPILOT_RATE_EXEMPT_IPS`) skip the limits. A song uses about 5 Flow Music credits.
 - **Disk:** two images per deploy (~1.2 GB together); prune old tags (§3).
+
+### Moon live call reply model
+
+The VPS hybrid voice lane prefers `vibe/mistral-medium` at the private fleet LiteLLM proxy. The proxy supplies authentication. The browser and worker never need a proxy key. Only the reply text and tool requests use this route. LiveKit and the shared gateway still carry the audio. Typed chat keeps its prior provider order. A failed tool probe moves Mistral behind the healthy providers, and the four-second voice fallback still applies.
+
+To roll back the preference, set `VOICE_LITELLM_MODEL=` in the VPS Compose .env and recreate the API via the usual deployment. To verify, check /api/copilot/health after the first request, then test an actual call. A healthy probe alone does not verify recognition, tool use on a real prompt, or returned audio.
