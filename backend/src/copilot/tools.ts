@@ -10,7 +10,7 @@ import { buildPassages, checkQuote, findSection, MAX_PASSAGES, QUOTE_MAX, SUMMAR
 import { CONSULT_SERVICES,  nextStep, type BookingFlow, type BookingState } from './bookingState.js';
 import { neighbour, nextTourStop } from './walk.js';
 import { contactMailConfigured, sendContactMessage } from './contactMail.js';
-import { loadBlogs, loadPapers, loadProjects, projectPath, readBlog, readPaper, sectionsForPath, SITE_PAGES, SOCIAL_LINKS } from './knowledge.js';
+import { loadAbout, loadBlogs, loadJournal, loadPapers, loadProjects, projectPath, readBlog, readPaper, sectionsForPath, SITE_PAGES, SOCIAL_LINKS } from './knowledge.js';
 import { savedSongs, songsConfigured, startSong } from './songs.js';
 
 export { CONSULT_SERVICES };
@@ -44,6 +44,8 @@ async function readSection(path: string, heading: string, point?: (anchor: strin
 /** Paths the copilot may send a visitor to: the site's own pages, nothing else. */
 async function knownPath(path: string): Promise<boolean> {
   const clean = path.split('#')[0] || '/';
+  if (/^\/journal\?tab=(events|news|releases)$/.test(clean)) return true;
+  if (clean.startsWith('/journal/')) return (await loadJournal()).some((post) => post.path === clean);
   if (SITE_PAGES.some((page) => page.path.split('#')[0] === clean)) return true;
   const [projects, papers, blogs] = await Promise.all([loadProjects(), loadPapers(), loadBlogs()]);
   if (projects.some((p) => projectPath(p) === clean)) return true;
@@ -121,18 +123,19 @@ export function makeTools(emit: (action: CopilotAction) => void, options: { canN
   };
   return {
     search_site: tool({
-      description: 'Search projects, research papers and blog posts by keywords. Use it when the brief is not enough.',
+      description: 'Search projects, research papers, blog posts and published Journal stories by keywords. Use it when the brief is not enough.',
       inputSchema: z.object({ query: z.string().min(1).max(200) }),
       execute: async ({ query }) => {
         const words = Array.from(query.toLowerCase(), (c) => (c.toLowerCase() !== c.toUpperCase() || (c >= '0' && c <= '9') ? c : ' ')).join('').split(' ').filter((w) => w.length > 2);
         const score = (text: string) => words.reduce((n, w) => n + (text.toLowerCase().includes(w) ? 1 : 0), 0);
-        const [projects, papers, blogs] = await Promise.all([loadProjects(), loadPapers(), loadBlogs()]);
+        const [projects, papers, blogs, journal] = await Promise.all([loadProjects(), loadPapers(), loadBlogs(), loadJournal()]);
         const hits = [
           ...projects.map((p) => ({ kind: 'project', ref: projectPath(p), title: p.title, text: `${p.tagline}. ${p.description} ${p.tech.join(' ')}` })),
           ...papers.map((p) => ({ kind: 'paper', ref: `/research/papers/${p.id}`, title: p.title, text: p.abstract })),
           ...blogs.map((b) => ({ kind: 'blog', ref: `/blogs/${b.id}`, title: b.title, text: `${b.excerpt} ${b.tags.join(' ')}` })),
+          ...journal.map((post) => ({ kind: post.tab, ref: post.path, title: post.title, text: `${post.date ?? ""} ${post.summary}`, index: `Journal ${post.tab} ${post.body} ${post.project}` })),
         ]
-          .map((hit) => ({ ...hit, score: score(`${hit.title} ${hit.text}`) }))
+          .map((hit) => ({ ...hit, score: score(`${hit.title} ${hit.text} ${"index" in hit ? hit.index : ""}`) + score(hit.title) }))
           .filter((hit) => hit.score > 0)
           .sort((a, b) => b.score - a.score)
           .slice(0, 6);
@@ -170,7 +173,7 @@ export function makeTools(emit: (action: CopilotAction) => void, options: { canN
 
     navigate: tool({
       description:
-        'Open a page on this site for the visitor, while the conversation stays open: a section (/#experience, /#work), /about, /contact, /work/<slug>, /blogs, /blogs/<id>, /research, /research/papers/<id>. In a text chat, only open a page the visitor asked for or said yes to; never unasked. On a voice call you may call it directly.',
+        'Open a page on this site for the visitor, while the conversation stays open: a section (/#experience, /#work), /about, /contact, /work/<slug>, /blogs, /blogs/<id>, /journal (optionally ?tab=events|news|releases), /journal/<project>/<slug>, /research, /research/papers/<id>. In a text chat, only open a page the visitor asked for or said yes to; never unasked. On a voice call you may call it directly.',
       inputSchema: z.object({ path: z.string(), label: z.string().max(60) }),
       execute: async ({ path, label }) => {
         if (!(await knownPath(path))) return { ok: false, error: 'not a page on this site' };
@@ -239,10 +242,22 @@ export function makeTools(emit: (action: CopilotAction) => void, options: { canN
     }),
 
     summarize_page: tool({
-      description: 'Summarise the post, paper or project the visitor is on (or one you name by path), in one step: it returns what the page is about and the passages to speak, and the page follows them by itself. Then SAY the summary: one short sentence per passage in your own words, three at most, about 20 seconds, starting with the first passage itself (never "I\'ll summarise...") and ending with one short line naming a part worth going deeper into, as a statement. The "about" text is background for you: never read it out. A passage whose heading starts "Figure" or "Diagram" is a chart the page is showing: say what it shows. Prefer this over read_paper, read_blog and outline_passages for any "summarise this", "what is this about", "explain this".',
+      description: 'Summarise About, Journal, a Journal entry, blog post, paper or project the visitor is on (or one you name by path), in one step: it returns what the page is about and the passages to speak, and the page follows them by itself. Then SAY the summary: one short sentence per passage in your own words, three at most, about 20 seconds, starting with the first passage itself (never "I\'ll summarise...") and ending with one short line naming a part worth going deeper into, as a statement. The "about" text is background for you: never read it out. A passage whose heading starts "Figure" or "Diagram" is a chart the page is showing: say what it shows. Prefer this over read_paper, read_blog and outline_passages for any "summarise this", "what is this about", "explain this".',
       inputSchema: z.object({ path: z.string().max(200).optional() }),
       execute: async ({ path }) => {
-        const clean = (path ?? options.page?.path ?? '').split('#')[0];
+        const requested = (path ?? options.page?.path ?? '').split('#')[0];
+        const clean = requested.split('?')[0];
+        if (clean === '/about') {
+          const bio = await loadAbout();
+          const passages = (bio.paragraphs ?? []).slice(0, 3).map((text) => ({ heading: 'About', sentence: clip(text, 320) }));
+          return { ok: true, title: 'About', about: bio.roleTitle, passages };
+        }
+        if (clean === '/journal' && await knownPath(requested)) {
+          const tab = new URLSearchParams(requested.split('?')[1]).get('tab') ?? 'events';
+          const posts = (await loadJournal()).filter((item) => item.tab === tab);
+          return { ok: true, title: 'Journal', about: 'Studio events, news and releases', tab,
+            passages: posts.slice(0, 3).map((item) => ({ heading: item.title, sentence: clip(item.summary, 240), path: item.path })) };
+        }
         if (!clean || !(await knownPath(clean))) return { ok: false, error: 'not a page on this site; use navigate first or answer from the brief' };
         const parts = clean.split('/').filter(Boolean);
         let about = '';
@@ -257,6 +272,15 @@ export function makeTools(emit: (action: CopilotAction) => void, options: { canN
           if (!post) return { ok: false, error: 'not found' };
           title = post.title;
           about = clip(post.excerpt, 400);
+        } else if (parts[0] === 'journal' && parts[1] && parts[2]) {
+          const post = (await loadJournal()).find((item) => item.path === clean);
+          if (!post) return { ok: false, error: 'not found' };
+          title = post.title;
+          // Journal pages have no copilot heading anchors. Avoid emitting phantom scroll actions.
+          about = clip(post.summary, 400);
+          const text = post.body || post.summary;
+          return { ok: true, title, about, date: post.date, passages: text.split(/\n\s*\n/).filter(Boolean).slice(0, 3)
+            .map((part) => ({ heading: title, sentence: clip(part, 360) })) };
         } else if (parts[0] === 'work' && parts[1]) {
           const project = (await loadProjects()).find((p) => p.slug === parts[1]);
           if (!project) return { ok: false, error: 'not found' };

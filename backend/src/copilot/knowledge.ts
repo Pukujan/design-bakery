@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { getBlogByNumericId, listBlogPosts } from '../../services/lib/content/blogPosts.js';
 import { sectionsOfMarkdown, sectionsOfProject, type Section } from './sections.js';
 import { getCmsArray, getCmsObject } from '../../services/lib/content/cmsDocuments.js';
+import { loadProjectPosts } from '../commandCenter/projectPosts.js';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const PORTFOLIO = path.join(REPO, 'frontend/src/app/portfolios/endtoend-engineer/engineering');
@@ -41,7 +42,7 @@ export const SITE_PAGES = [
  * 2026-11-08 call the copilot told a visitor on /contact three times that they were on the paper they had left.
  */
 export async function describePage(pagePath: string): Promise<string> {
-  const clean = pagePath.split('#')[0] || '/';
+  const clean = pagePath.split(/[?#]/)[0] || '/';
   const parts = clean.split('/').filter(Boolean);
   if (parts[0] === 'research' && parts[1] === 'papers' && parts[2]) {
     const paper = (await loadPapers()).find((p) => p.id === parts[2]);
@@ -50,6 +51,10 @@ export async function describePage(pagePath: string): Promise<string> {
   if (parts[0] === 'blogs' && parts[1]) {
     const post = (await loadBlogs()).find((b) => String(b.id) === parts[1]);
     if (post) return `the blog post "${post.title}"`;
+  }
+  if (parts[0] === 'journal' && parts[1] && parts[2]) {
+    const post = (await loadJournal()).find((item) => item.path === clean);
+    if (post) return `the Journal ${post.kind.toLowerCase()} "${post.title}"`;
   }
   if (parts[0] === 'work' && parts[1]) {
     const project = (await loadProjects()).find((p) => p.slug === parts[1]);
@@ -95,6 +100,27 @@ type SkillCategory = { title: string; skills: string[] };
 
 export type Paper = { id: string; title: string; status: string; submitted: string; abstract: string; result?: string };
 export type BlogSummary = { id: number; title: string; excerpt: string; date: string; tags: string[]; publishedAt?: string };
+export type JournalSummary = { path: string; title: string; summary: string; kind: string; tab: 'events' | 'news' | 'releases'; date: string | null; project: string; body: string };
+
+/** Published Command Center stories that have canonical Journal pages on this site. */
+export async function loadJournal(): Promise<JournalSummary[]> {
+  try {
+    return (await loadProjectPosts())
+      .filter((post) => post.slug && /^[a-z0-9-]+$/.test(post.slug) && !post.url && ['event', 'news', 'article', 'story'].includes(post.kind))
+      .map((post) => ({
+        path: `/journal/${post.project}/${post.slug}`,
+        title: post.title,
+        summary: post.summary || post.body,
+        kind: post.kind,
+        tab: post.kind === 'event' ? 'events' : post.kind === 'news' ? 'news' : 'releases',
+        date: post.date,
+        project: post.projectName,
+        body: post.body,
+      }));
+  } catch {
+    return [];
+  }
+}
 
 /**
  * When a post was written, for ordering. `date` is the display date the author set ("June 18 2026",
@@ -151,6 +177,8 @@ const json = async <T>(name: string): Promise<T> => {
   if (fromDb) return fromDb;
   return cached<T>(path.join(PORTFOLIO, name), (text) => JSON.parse(text) as T);
 };
+
+export const loadAbout = () => json<About>('about.json');
 
 export const loadProjects = () => json<Project[]>('projects.json');
 
@@ -231,14 +259,15 @@ const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0
  * through search_site and the read_* tools, which is where depth belongs.
  */
 export async function siteBrief(): Promise<string> {
-  const [hero, about, experience, skills, projects, papers, blogs] = await Promise.all([
+  const [hero, about, experience, skills, projects, papers, blogs, journal] = await Promise.all([
     json<Hero>('hero.json'),
-    json<About>('about.json'),
+    loadAbout(),
     json<{ experiences: Experience[] }>('relevant-experience.json'),
     json<SkillCategory[]>('skill-categories.json'),
     loadProjects(),
     loadPapers(),
     loadBlogs(),
+    loadJournal(),
   ]);
 
   const lines: string[] = [];
@@ -271,6 +300,8 @@ export async function siteBrief(): Promise<string> {
   }
   lines.push('', '## Blog posts, newest first (id | date | title)');
   for (const post of blogs) lines.push(`- ${post.id} | ${post.date} | ${post.title}: ${clip(post.excerpt, 80)}`);
+  lines.push('', '## Journal /journal (Events, News and Releases). These are only recent examples. Use search_site for named events and older entries.');
+  for (const post of journal.slice(0, 8)) lines.push(`- ${post.kind} | ${post.date ?? 'undated'} | ${post.title}: ${clip(post.summary, 100)} (${post.path})`);
   lines.push('', '## Links', ...SOCIAL_LINKS.map((link) => `- ${link.label}: ${link.url}`));
   lines.push('', '## Site pages', ...SITE_PAGES.map((page) => `- ${page.path} (${page.label})`), '- /work/<slug> (one presentation page per project)', '- /blogs/<id>', '- /research/papers/<id>');
   return lines.join('\n');
@@ -278,11 +309,16 @@ export async function siteBrief(): Promise<string> {
 
 /** Where a path's sections come from: a blog post, a research paper or a project, read live. Null for any other page. */
 export async function sectionsForPath(pagePath: string): Promise<Section[] | null> {
-  const clean = pagePath.split('#')[0];
+  const clean = pagePath.split(/[?#]/)[0];
   const blog = /^\/blogs\/(\d+)$/.exec(clean);
   if (blog) {
     const post = await readBlog(Number(blog[1]));
     return post ? sectionsOfMarkdown(post.content, { levels: [1, 2, 3] }) : null;
+  }
+  const journal = /^\/journal\/([a-z0-9-]+)\/([a-z0-9-]+)$/.exec(clean);
+  if (journal) {
+    const post = (await loadJournal()).find((item) => item.path === clean);
+    return post ? sectionsOfMarkdown(post.body || post.summary, { levels: [1, 2, 3] }) : null;
   }
   const paper = /^\/research\/papers\/(db-r-\d{4}-\d{3})$/.exec(clean);
   if (paper) {

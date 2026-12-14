@@ -225,3 +225,53 @@ assert.equal(state.sayEmail('a.b_c@gmail.com'), 'A, dot, B, underscore, C, at gm
   delete process.env.MUSIC_URL;
 }
 console.log('copilot tools: booking steps, list stepping, tour, not_for_me, chat buttons, send_message, songs');
+
+// Exercise the same public feed and actions as the visitor, without a network or workspace key.
+{
+  const feed = await import('../backend/lib/commandCenter/projectPosts.js');
+  const knowledge = await import('../backend/lib/copilot/knowledge.js');
+  const savedFetch = globalThis.fetch;
+  const oldEnv = process.env;
+  process.env = { ...oldEnv, COMMAND_CENTER_API_URL: 'https://journal.test', COMMAND_CENTER_PROJECTS: 'design-bakery', COMMAND_CENTER_API_KEY: '' };
+  const posts = [
+    { id: '1', slug: 'night-map', kind: 'event', title: 'Nightmap Hackathon', summary: 'We mapped the late train.', date: '2026-12-10' },
+    { id: '2', slug: 'new-engine', kind: 'news', title: 'New engine', summary: 'The engine is ready.', date: '2026-12-09' },
+    { id: '3', slug: 'second-event', kind: 'event', title: 'Mapping meetup', body: 'A workshop on subway mapping.', date: '2026-12-08' },
+    { id: '4', slug: 'hidden', kind: 'goal', title: 'Nightmap goal' },
+  ];
+  globalThis.fetch = async (url) => String(url) === 'https://journal.test/api/sites/design-bakery/posts'
+    ? Response.json({ posts }) : Response.error();
+  feed.clearProjectPostsCache();
+  try {
+    const path = '/journal/design-bakery/night-map';
+    assert.equal((await knowledge.loadJournal()).length, 3);
+    assert.match(await knowledge.siteBrief(), /Journal/);
+    for (const voice of [false, true]) {
+      const { tool, actions } = make({ voice, page: { path: '/about' } });
+      assert.equal((await run(tool, 'summarize_page')).ok, true);
+      const news = make({ voice, page: { path: '/journal?tab=news' } });
+      assert.equal((await run(news.tool, 'summarize_page')).passages[0].heading, 'New engine');
+      await run(news.tool, 'step_list', { direction: 'next' });
+      assert.equal(news.actions.at(-1).path, '/journal/design-bakery/new-engine');
+      const hits = await run(tool, 'search_site', { query: 'Nightmap' });
+      assert.ok(hits.some((hit) => hit.ref === path && hit.summary.includes('late train')));
+      assert.ok(!hits.some((hit) => hit.ref.endsWith('/hidden')));
+      assert.equal((await run(tool, 'navigate', { path, label: 'Nightmap' })).ok, true);
+      assert.equal(actions.at(-1).path, path);
+      const event = make({ voice, page: { path } });
+      const summary = await run(event.tool, 'summarize_page');
+      assert.equal(summary.ok, true);
+      assert.match(JSON.stringify(summary), /late train/);
+      assert.equal((await run(event.tool, 'step_list', { direction: 'next' })).ok, true);
+      assert.equal(event.actions.at(-1).path, '/journal/design-bakery/second-event');
+      for (const slug of ['hidden', 'unpublished']) {
+        const invalid = '/journal/design-bakery/' + slug;
+        assert.equal((await run(tool, 'navigate', { path: invalid, label: 'Unknown' })).ok, false);
+      }
+    }
+  } finally {
+    globalThis.fetch = savedFetch;
+    process.env = oldEnv;
+    feed.clearProjectPostsCache();
+  }
+}
