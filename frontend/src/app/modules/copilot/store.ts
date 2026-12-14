@@ -491,7 +491,7 @@ let pendingSwipe: Array<Extract<CopilotAction, { kind: 'cite' }>> = [];
 let stopSwipe: (() => void) | null = null;
 
 /** Pages that are a list of cards: when the call takes the visitor to one, the page is scrolled through while the answer is spoken. */
-const LIST_PAGE = /^\/(?:research|blogs|work)\/?$|^\/?#work$/;
+const LIST_PAGE = /^\/(?:research|blogs|work|journal(?:\?tab=(?:events|news|releases))?)\/?$|^\/?#work$/;
 let listMove = false;
 
 /** On a list page: scroll to the card the answer names and sit beside its title. False when it names none on the page. */
@@ -780,6 +780,10 @@ export const copilot = {
     // button back to where the visitor already is ("See the work" pressed in the work section walked nowhere and
     // summarised it a second time).
     if (page.path === '/') page = { ...page, path: homeSectionPath() };
+    if (page.path === '/journal') {
+      const tab = new URLSearchParams(window.location.search).get('tab');
+      if (tab && ['events', 'news', 'releases'].includes(tab)) page = { ...page, path: '/journal?tab=' + tab };
+    }
     // Pressing a button again ("Ask the copilot about X") must not send the same request over and over: while its
     // answer is the latest message, the repeat shows that answer instead of asking again. Voice turns are exempt,
     // since someone repeating themselves aloud means it.
