@@ -122,6 +122,8 @@ The ones the API cannot serve without:
 
 ### Journal snapshots
 
+Each complete background refresh primes the reader cache with the committed posts. During verification, compare the public `/api/public/project-posts` response with the stored counts in `/health/journal`. A successful write alone only confirms storage.
+
 The API copies each configured project's published Command Center posts into its own
 `project_post_snapshots` row in the Design Bakery Octo workspace. The reader serves only
 that snapshot; a failed or invalid refresh leaves the last successful copy in place, and

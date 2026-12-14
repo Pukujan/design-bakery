@@ -1,5 +1,5 @@
 /** Durable public Journal copies. Each configured project has its own row; visitors never fetch the source feed. */
-import { dbQueryAll, dbExec, isDataLayerConfigured } from '../../services/lib/db.js';
+import { dbQueryAll, isDataLayerConfigured } from '../../services/lib/db.js';
 import { configFromEnv, normalizeProjectPosts, sortProjectPosts, dedupeProjectPosts, type ProjectPost } from './projectPosts.js';
 import { validateProjectPostFeed } from './projectPostValidation.js';
 
@@ -17,6 +17,7 @@ export async function readProjectPostSnapshots(): Promise<ProjectPost[] | null> 
   const config = configFromEnv();
   if (!config || !isDataLayerConfigured()) return [];
   if (cachedAt && Date.now() - cachedAt < CACHE_MS) return cachedPosts;
+  const previous = cachedPosts;
   try {
     const read = dbQueryAll<SnapshotRow>(
       'select project, posts, fetched_at, sync_started_at, post_count from public.project_post_snapshots where project = any($1::text[])',
@@ -27,21 +28,21 @@ export async function readProjectPostSnapshots(): Promise<ProjectPost[] | null> 
       timeout = setTimeout(() => reject(new Error('Journal snapshot read timed out')), DB_READ_TIMEOUT_MS);
       timeout.unref();
     })]).finally(() => clearTimeout(timeout));
+    if (previous !== cachedPosts) return cachedPosts;
     if (!rows.length) return null;
     const byProject = new Map(rows.map((row) => [row.project, Array.isArray(row.posts) ? row.posts : []]));
     cachedPosts = dedupeProjectPosts(sortProjectPosts(config.projects.flatMap((project) => byProject.get(project) ?? [])), config.projects);
     cachedAt = Date.now();
     return cachedPosts;
   } catch {
-    // Preserve a previous complete snapshot; if none exists, negative-cache this outage briefly so request
-    // handlers can fall through to the legacy public-feed cache without waiting on Octo on every call.
+    // Retry a cold miss on the next request instead of caching an outage as an empty Journal.
 
-    cachedAt = Date.now();
+    if (cachedPosts !== null) cachedAt = Date.now();
     return cachedPosts;
   }
 }
 
-async function syncOne(project: string, baseUrl: string, siteUrl?: string, apiKey?: string): Promise<number> {
+async function syncOne(project: string, baseUrl: string, siteUrl?: string, apiKey?: string): Promise<ProjectPost[] | null> {
   const startedAt = new Date().toISOString();
   const url = `${baseUrl}/api/sites/${project}/posts`;
   const headers: Record<string, string> = { accept: 'application/json' };
@@ -55,15 +56,15 @@ async function syncOne(project: string, baseUrl: string, siteUrl?: string, apiKe
   const fetchedAt = new Date().toISOString();
   // One statement atomically replaces the full snapshot. The started timestamp prevents an older, slower request
   // from overwriting a newer successful refresh. A failed fetch/validation never reaches this write.
-  await dbExec(
+  const written = await dbQueryAll<{ project: string }>(
     `insert into public.project_post_snapshots (project, posts, post_count, fetched_at, sync_started_at, source_url)
      values ($1, $2::jsonb, $3, $4::timestamptz, $5::timestamptz, $6)
      on conflict (project) do update set posts = excluded.posts, post_count = excluded.post_count,
        fetched_at = excluded.fetched_at, sync_started_at = excluded.sync_started_at, source_url = excluded.source_url
-     where public.project_post_snapshots.sync_started_at <= excluded.sync_started_at`,
+     where public.project_post_snapshots.sync_started_at <= excluded.sync_started_at returning project`,
     [project, JSON.stringify(posts), posts.length, fetchedAt, startedAt, url],
   );
-  return posts.length;
+  return written.length ? posts : null;
 }
 
 export async function syncProjectPostSnapshots(): Promise<{ projects: Record<string, number>; syncedAt: string }> {
@@ -71,14 +72,21 @@ export async function syncProjectPostSnapshots(): Promise<{ projects: Record<str
   if (!config || !isDataLayerConfigured()) throw new Error('Journal snapshot sync is not configured');
   const result: Record<string, number> = {};
   const failures: string[] = [];
+  const refreshed: ProjectPost[] = [];
   for (const project of config.projects) {
     try {
-      result[project] = await syncOne(project, config.baseUrl, config.siteUrls[project], config.apiKey);
+      const posts = await syncOne(project, config.baseUrl, config.siteUrls[project], config.apiKey);
+      if (!posts) throw new Error('A newer snapshot already exists');
+      result[project] = posts.length;
+      refreshed.push(...posts);
     } catch (error) {
       failures.push(`${project}: ${error instanceof Error ? error.message.slice(0, 140) : 'sync failed'}`);
     }
   }
   if (failures.length) throw new Error(`Journal snapshot sync incomplete (${failures.join('; ')})`);
+  // Publish a complete committed generation directly. A slow database read cannot erase it.
+  cachedPosts = dedupeProjectPosts(sortProjectPosts(refreshed), config.projects);
+  cachedAt = Date.now();
   return { projects: result, syncedAt: new Date().toISOString() };
 }
 
