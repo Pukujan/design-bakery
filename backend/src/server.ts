@@ -11,6 +11,7 @@ import { publishKitRouter } from './api/publishKit.js';
 import { sitemapRouter } from './api/sitemap.js';
 import { copilotRouter } from './copilot/route.js';
 import { startNewsScheduler } from './copilot/news.js';
+import { projectPostSnapshotStatus, startProjectPostSnapshotScheduler } from './commandCenter/projectPostSnapshots.js';
 import { isOriginAllowed, loadServerEnv } from './config/env.js';
 import { requireAgentToken } from './middleware/agentAuth.js';
 import { requireAdmin } from './middleware/auth.js';
@@ -36,6 +37,14 @@ app.use(express.json({ limit: '32mb' }));
 
 app.get('/health', (_req, res) => {
   res.json({ ok: true, service: 'design-bakery-api' });
+});
+
+app.get('/health/journal', async (_req, res) => {
+  try {
+    res.json({ ok: true, journal: await projectPostSnapshotStatus() });
+  } catch {
+    res.status(503).json({ ok: false, journal: { configured: true, projects: [] } });
+  }
 });
 
 app.use('/api/auth', authRouter);
@@ -77,7 +86,8 @@ app.use(
 
 app.listen(port, () => {
   startNewsScheduler();
+  startProjectPostSnapshotScheduler();
   console.log(`[api] design-bakery-api http://localhost:${port}`);
   console.log('[api] content=octo  POST /api/auth/login  GET /api/public/blogs  GET /api/public/assets/:fileId  /api/content/*');
-  console.log('[api] POST /api/agent/posts  PUT /api/agent/posts/:numericId  POST /api/publish-kit  /api/media-library/*  /api/cover-studio-library/*  GET /health');
+  console.log('[api] POST /api/agent/posts  PUT /api/agent/posts/:numericId  POST /api/publish-kit  /api/media-library/*  /api/cover-studio-library/*  GET /health  GET /health/journal');
 });

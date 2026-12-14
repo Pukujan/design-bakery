@@ -344,10 +344,26 @@ const cache = new Map<string, { at: number; posts: ProjectPost[] }>();
  * last good answer (or none), so one site being down never empties the strip.
  */
 export async function loadProjectPosts(
-  config: ProjectPostsConfig | null = configFromEnv(),
+  config?: ProjectPostsConfig | null,
   fetcher: Fetcher = fetch as unknown as Fetcher,
   now: () => number = Date.now,
 ): Promise<ProjectPost[]> {
+  // App runtime reads the durable snapshot. Explicit config remains available to the offline reader tests/tools.
+  if (config === undefined) {
+    const [{ readProjectPostSnapshots }, { isDataLayerConfigured }] = await Promise.all([
+      import('./projectPostSnapshots.js'),
+      import('../../services/lib/db.js'),
+    ]);
+    if (isDataLayerConfigured()) {
+      try {
+        const snapshot = await readProjectPostSnapshots();
+        if (snapshot !== null) return snapshot;
+      } catch {
+        // If the Octo snapshot is not reachable or has not been seeded yet, preserve the former public feed path.
+      }
+    }
+    config = configFromEnv();
+  }
   if (!config) return [];
   const headers: Record<string, string> = { accept: 'application/json' };
   if (config.apiKey) headers.authorization = `Bearer ${config.apiKey}`;
