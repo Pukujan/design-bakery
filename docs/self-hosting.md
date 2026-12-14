@@ -135,6 +135,12 @@ refreshes automatically. Configure `COMMAND_CENTER_API_URL`, optional
 `COMMAND_CENTER_API_KEY`, `COMMAND_CENTER_PROJECTS`, and `COMMAND_CENTER_SITE_URLS` in the
 API environment as needed; defaults keep this site scoped to `design-bakery`.
 
+The public homepage hero reads approved live copy from the Command Center's
+`GET /api/sites/design-bakery/homepage` endpoint. A missing or unavailable homepage keeps
+the bundled title, description, and selected-work link. Set
+`VITE_COMMAND_CENTER_API_URL` only for a non-default API host; the endpoint is public and
+the response is validated for the Design Bakery site before rendering.
+
 ---
 
 ## 3. Rollback

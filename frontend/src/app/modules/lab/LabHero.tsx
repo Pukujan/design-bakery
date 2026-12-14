@@ -1,9 +1,9 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { LabCopilot } from './LabCopilot';
+import { DEFAULT_HOMEPAGE_HERO, loadApprovedHomepageHero, type ApprovedHomepageHero } from './homepageHero';
 
 const EASE = [0.2, 0.7, 0.1, 1] as const;
-const TITLE = 'Design Baker';
 const ACCENT_INDEX = 8; // the "a" in Baker
 
 /** Letters touched by the pointer flip to the serif italic for a moment. */
@@ -30,11 +30,25 @@ function useFlippedLetters() {
 }
 
 export function LabHero() {
+  const [approvedCopy, setApprovedCopy] = useState<ApprovedHomepageHero | null>(null);
   const reduceMotion = useReducedMotion();
   const { flipped, flip } = useFlippedLetters();
   const sectionRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] });
   const titleY = useTransform(scrollYProgress, [0, 1], ['0%', '-35%']);
+  const title = approvedCopy?.title ?? DEFAULT_HOMEPAGE_HERO.title;
+  const description = approvedCopy?.description ?? DEFAULT_HOMEPAGE_HERO.description;
+  const hasApprovedDescription = Boolean(approvedCopy?.description);
+  const ctaLabel = approvedCopy?.ctaLabel ?? DEFAULT_HOMEPAGE_HERO.ctaLabel;
+  const ctaPath = approvedCopy?.ctaPath ?? DEFAULT_HOMEPAGE_HERO.ctaPath;
+
+  useEffect(() => {
+    let live = true;
+    void loadApprovedHomepageHero().then((copy) => {
+      if (live) setApprovedCopy(copy);
+    });
+    return () => { live = false; };
+  }, []);
 
   return (
     <section ref={sectionRef} className="lab-hero" aria-labelledby="lab-hero-title">
@@ -43,21 +57,21 @@ export function LabHero() {
 
       <motion.h1
         id="lab-hero-title"
-        className="lab-hero-title"
-        aria-label={TITLE}
+        className={`lab-hero-title${title.length > 16 ? ' lab-hero-title--long' : ''}`}
+        aria-label={title}
         style={reduceMotion ? undefined : { y: titleY }}
       >
         <span className="lab-hero-line" aria-hidden="true">
-          {TITLE.split('').map((char, index) => {
+          {Array.from(title).map((char, index) => {
             if (char === ' ') return <span key={index} className="lab-letter-gap" />;
-            const isAccent = index === ACCENT_INDEX || flipped.has(index);
+            const isAccent = (title === DEFAULT_HOMEPAGE_HERO.title && index === ACCENT_INDEX) || flipped.has(index);
             return (
               <motion.span
                 key={index}
                 className={`lab-letter${isAccent ? ' lab-letter--accent' : ''}`}
                 initial={reduceMotion ? false : { y: '110%', rotate: 8 }}
                 animate={{ y: '0%', rotate: 0 }}
-                transition={{ duration: 1.1, delay: 0.1 + index * 0.045, ease: EASE }}
+                transition={{ duration: 1.1, delay: 0.1 + Math.min(index, 18) * 0.045, ease: EASE }}
                 onPointerEnter={() => flip(index)}
               >
                 {char}
@@ -67,7 +81,9 @@ export function LabHero() {
         </span>
       </motion.h1>
 
-      <p className="lab-hero-roles lab-mono">AI Product Engineer · A one-person studio, from research to production</p>
+      <p className={hasApprovedDescription
+        ? `lab-hero-description${description.length > 64 ? ' lab-hero-description--long' : ''}`
+        : 'lab-hero-roles lab-mono'}>{description}</p>
 
       <div className="lab-hero-body">
         <motion.div
@@ -80,8 +96,8 @@ export function LabHero() {
         </motion.div>
       </div>
 
-      <a href="#work" className="lab-scroll-hint lab-mono" data-cursor="Work">
-        Scroll for selected work <span aria-hidden="true">↓</span>
+      <a href={ctaPath} className={`lab-scroll-hint lab-mono${approvedCopy?.ctaLabel ? ' lab-scroll-hint--custom' : ''}`} data-cursor="Work">
+        {ctaLabel} <span aria-hidden="true">↓</span>
       </a>
     </section>
   );
