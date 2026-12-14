@@ -234,7 +234,7 @@ console.log('copilot tools: booking steps, list stepping, tour, not_for_me, chat
   const oldEnv = process.env;
   process.env = { ...oldEnv, COMMAND_CENTER_API_URL: 'https://journal.test', COMMAND_CENTER_PROJECTS: 'design-bakery', COMMAND_CENTER_API_KEY: '' };
   const posts = [
-    { id: '1', slug: 'night-map', kind: 'event', title: 'Nightmap Hackathon', summary: 'We mapped the late train.', date: '2026-12-10' },
+    { id: '1', slug: 'night-map', kind: 'event', title: 'GISMO Nightmap Hackathon', summary: 'We mapped the late train.', date: '2026-12-10' },
     { id: '2', slug: 'new-engine', kind: 'news', title: 'New engine', summary: 'The engine is ready.', date: '2026-12-09' },
     { id: '3', slug: 'second-event', kind: 'event', title: 'Mapping meetup', body: 'A workshop on subway mapping.', date: '2026-12-08' },
     { id: '4', slug: 'hidden', kind: 'goal', title: 'Nightmap goal' },
@@ -245,6 +245,8 @@ console.log('copilot tools: booking steps, list stepping, tour, not_for_me, chat
   try {
     const path = '/journal/design-bakery/night-map';
     assert.equal((await knowledge.loadJournal()).length, 3);
+    assert.match(await knowledge.journalContext('Show the Gizmo hackathon'), /night-map/);
+    assert.equal(await knowledge.journalContext('What is the Journal?'), '');
     assert.match(await knowledge.siteBrief(), /Journal/);
     for (const voice of [false, true]) {
       const { tool, actions } = make({ voice, page: { path: '/about' } });
@@ -253,6 +255,7 @@ console.log('copilot tools: booking steps, list stepping, tour, not_for_me, chat
       assert.equal((await run(news.tool, 'summarize_page')).passages[0].heading, 'New engine');
       await run(news.tool, 'step_list', { direction: 'next' });
       assert.equal(news.actions.at(-1).path, '/journal/design-bakery/new-engine');
+      assert.equal((await run(tool, 'search_site', { query: 'Gizmo' }))[0].ref, path);
       const hits = await run(tool, 'search_site', { query: 'Nightmap' });
       assert.ok(hits.some((hit) => hit.ref === path && hit.summary.includes('late train')));
       assert.ok(!hits.some((hit) => hit.ref.endsWith('/hidden')));

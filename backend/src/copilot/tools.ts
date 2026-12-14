@@ -10,7 +10,7 @@ import { buildPassages, checkQuote, findSection, MAX_PASSAGES, QUOTE_MAX, SUMMAR
 import { CONSULT_SERVICES,  nextStep, type BookingFlow, type BookingState } from './bookingState.js';
 import { neighbour, nextTourStop } from './walk.js';
 import { contactMailConfigured, sendContactMessage } from './contactMail.js';
-import { loadAbout, loadBlogs, loadJournal, loadPapers, loadProjects, projectPath, readBlog, readPaper, sectionsForPath, SITE_PAGES, SOCIAL_LINKS } from './knowledge.js';
+import { journalWords, loadAbout, loadBlogs, loadJournal, loadPapers, loadProjects, projectPath, readBlog, readPaper, sectionsForPath, SITE_PAGES, SOCIAL_LINKS } from './knowledge.js';
 import { savedSongs, songsConfigured, startSong } from './songs.js';
 
 export { CONSULT_SERVICES };
@@ -126,7 +126,7 @@ export function makeTools(emit: (action: CopilotAction) => void, options: { canN
       description: 'Search projects, research papers, blog posts and published Journal stories by keywords. Use it when the brief is not enough.',
       inputSchema: z.object({ query: z.string().min(1).max(200) }),
       execute: async ({ query }) => {
-        const words = Array.from(query.toLowerCase(), (c) => (c.toLowerCase() !== c.toUpperCase() || (c >= '0' && c <= '9') ? c : ' ')).join('').split(' ').filter((w) => w.length > 2);
+        const words = Array.from(journalWords(query), (c) => (c.toLowerCase() !== c.toUpperCase() || (c >= '0' && c <= '9') ? c : ' ')).join('').split(' ').filter((w) => w.length > 2);
         const score = (text: string) => words.reduce((n, w) => n + (text.toLowerCase().includes(w) ? 1 : 0), 0);
         const [projects, papers, blogs, journal] = await Promise.all([loadProjects(), loadPapers(), loadBlogs(), loadJournal()]);
         const hits = [
@@ -135,7 +135,7 @@ export function makeTools(emit: (action: CopilotAction) => void, options: { canN
           ...blogs.map((b) => ({ kind: 'blog', ref: `/blogs/${b.id}`, title: b.title, text: `${b.excerpt} ${b.tags.join(' ')}` })),
           ...journal.map((post) => ({ kind: post.tab, ref: post.path, title: post.title, text: `${post.date ?? ""} ${post.summary}`, index: `Journal ${post.tab} ${post.body} ${post.project}` })),
         ]
-          .map((hit) => ({ ...hit, score: score(`${hit.title} ${hit.text} ${"index" in hit ? hit.index : ""}`) + score(hit.title) }))
+          .map((hit) => ({ ...hit, score: score(`${hit.title} ${hit.text} ${"index" in hit ? hit.index : ""}`) + 2 * score(hit.title) }))
           .filter((hit) => hit.score > 0)
           .sort((a, b) => b.score - a.score)
           .slice(0, 6);

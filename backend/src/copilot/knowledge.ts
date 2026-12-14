@@ -102,6 +102,25 @@ export type Paper = { id: string; title: string; status: string; submitted: stri
 export type BlogSummary = { id: number; title: string; excerpt: string; date: string; tags: string[]; publishedAt?: string };
 export type JournalSummary = { path: string; title: string; summary: string; kind: string; tab: 'events' | 'news' | 'releases'; date: string | null; project: string; body: string };
 
+// Parakeet transcribes GISMO as Gizmo. Only use the correction for matching, never for display.
+export const journalWords = (text: string) => text.toLowerCase().replace(/\bgizmo\b/g, 'gismo');
+
+/** A distinctive title match gives the model a verified destination even before a tool call. */
+export async function journalContext(question: string): Promise<string> {
+  const words = new Set(journalWords(question).match(/[\p{L}\p{N}]{5,}/gu) ?? []);
+  if (!words.size) return '';
+  const entries = await loadJournal();
+  const named = new Set<JournalSummary>();
+  for (const word of words) {
+    const matches = entries.filter((entry) => journalWords(entry.title).split(/[^\p{L}\p{N}]+/u).includes(word));
+    if (matches.length === 1) named.add(matches[0]);
+  }
+  if (named.size !== 1) return '';
+  const [post] = named;
+  return '\n[Possible published Journal match. When asked to show this item, navigate to its exact path. ' +
+    JSON.stringify({ path: post.path, title: post.title, date: post.date, summary: clip(post.summary, 260) }) + ']';
+}
+
 /** Published Command Center stories that have canonical Journal pages on this site. */
 export async function loadJournal(): Promise<JournalSummary[]> {
   try {
