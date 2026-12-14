@@ -278,3 +278,7 @@ serves them (`backend/src/api/ogPreview.ts`) and the Caddyfile routes those path
 The VPS hybrid voice lane prefers `vibe/mistral-medium` at the private fleet LiteLLM proxy. The proxy supplies authentication. The browser and worker never need a proxy key. Only the reply text and tool requests use this route. LiveKit and the shared gateway still carry the audio. Typed chat keeps its prior provider order. A failed tool probe moves Mistral behind the healthy providers, and the four-second voice fallback still applies.
 
 To roll back the preference, set `VOICE_LITELLM_MODEL=` in the VPS Compose .env and recreate the API via the usual deployment. To verify, check /api/copilot/health after the first request, then test an actual call. A healthy probe alone does not verify recognition, tool use on a real prompt, or returned audio.
+
+Moon uses the agent's synchronized LiveKit transcription for phrase captions and page cues. Scrolling manually stops the guide for that answer. Ending a call cancels pending navigation and clears the floating cursor while preserving the chat.
+
+The English loading clips and replies use Marius. Live PCM and typed reply audio target −21 dBFS RMS with a −2 dBFS peak limit. For a slow answer the browser can play one brief acknowledgement after 2.3 seconds, at most once every 30 seconds. A ready answer cuts it short.

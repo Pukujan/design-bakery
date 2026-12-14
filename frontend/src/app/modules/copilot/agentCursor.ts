@@ -11,6 +11,8 @@ type State = { visible: boolean; x: number; y: number; presses: number; scroll: 
   guest: boolean; leaving: boolean; entry: { x: number; y: number } | null; onCall: boolean };
 
 let state: State = { visible: false, x: -100, y: -100, presses: 0, scroll: null, moonOut: false, moonReturning: false, caption: '', guest: false, leaving: false, entry: null, onCall: false };
+// Each hangup invalidates continuations, even if a new call starts immediately.
+let motionGeneration = 0;
 let scrollTimer: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
@@ -80,6 +82,7 @@ function appear(toward: { x: number; y: number }) {
 
 /** Waits until an element has stopped moving on screen (a page that is still scrolling or settling), so the cursor aims at where it will stay. */
 async function settle(element: Element, maxMs = 3500) {
+  const motion = motionGeneration;
   let last = '';
   let still = 0;
   for (let waited = 0; waited < maxMs && still < 4; waited += 60) {
@@ -88,13 +91,15 @@ async function settle(element: Element, maxMs = 3500) {
     still = now === last ? still + 1 : 0;
     last = now;
     await wait(60);
+    if (motion !== motionGeneration) return;
   }
 }
 
 /** Keeps the cursor on an element for a while, following it if it still drifts (a late layout shift, a smooth scroll that has not quite ended). */
 async function follow(element: Element, ms: number) {
+  const motion = motionGeneration;
   for (let waited = 0; waited < ms; waited += 80) {
-    if (!element.isConnected) return;
+    if (motion !== motionGeneration || !element.isConnected) return;
     set(aimPoint(element.getBoundingClientRect()));
     await wait(80);
   }
@@ -110,6 +115,12 @@ const jitter = (min: number, max: number) => min + Math.random() * (max - min);
 const scrollRest = () => ({ x: Math.max(60, window.innerWidth - 64), y: Math.round(window.innerHeight * 0.42) });
 
 export const agentCursor = {
+  endCall() {
+    motionGeneration += 1;
+    clearTimeout(captionTimer);
+    agentCursor.finishGuest();
+    set({ onCall: false, moonOut: false, moonReturning: false });
+  },
   /** Resolves once the element has stopped moving on screen. */
   settle,
   /** A few words in the moon's bubble about what it is doing right now, one of several wordings. */
@@ -127,10 +138,12 @@ export const agentCursor = {
    * appears mid-page and rests there, since the page is about to scroll.
    */
   async pointAtLinkFor(path: string) {
+    const motion = motionGeneration;
     clearTimeout(hideTimer);
     const found = document.querySelector<HTMLElement>(`a[href="${path.replace(/"/g, '')}"]`);
     // A page that is still scrolling or laying out moves its links: wait for the one we want to hold still before aiming.
     if (found) await settle(found);
+    if (motion !== motionGeneration) return;
     const link = visibleLinkFor(path);
     const rect0 = link?.getBoundingClientRect();
     appear(rect0 ? aimPoint(rect0) : { x: window.innerWidth * 0.62, y: window.innerHeight * 0.5 });
@@ -143,10 +156,12 @@ export const agentCursor = {
     }
     set(aimPoint(link.getBoundingClientRect()));
     await follow(link, jitter(650, 1000));
+    if (motion !== motionGeneration) return;
     // The cursor is over the link: it lights up the way it does under a real pointer (CSS :hover cannot be set from a script).
     clearHover();
     link.setAttribute('data-agent-hover', '');
     await follow(link, jitter(160, 380));
+    if (motion !== motionGeneration) return;
     set({ presses: state.presses + 1 });
     await wait(PRESS_MS);
   },
@@ -155,6 +170,7 @@ export const agentCursor = {
    * live position, so it lands in the right place on a phone and on a wide screen alike.
    */
   async pointAtElement(element: Element | null) {
+    const motion = motionGeneration;
     if (!element) return;
     const rect = element.getBoundingClientRect();
     if (rect.bottom < 0 || rect.top > window.innerHeight) return;
@@ -167,6 +183,7 @@ export const agentCursor = {
       y: Math.min(window.innerHeight - 60, Math.max(70, rect.top + Math.min(rect.height * 0.5, 40))),
     });
     await wait(GLIDE_MS);
+    if (motion !== motionGeneration) return;
     set({ presses: state.presses + 1 });
   },
   /**
@@ -174,6 +191,7 @@ export const agentCursor = {
    * moon is anchored to the heading, not to a spot on the screen) until the next move or release.
    */
   async perch(element: HTMLElement | null) {
+    const motion = motionGeneration;
     if (!element) return;
     agentCursor.unperch();
     clearTimeout(hideTimer);
@@ -181,9 +199,10 @@ export const agentCursor = {
     const spot = () => perchSpot(element.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });
     set({ visible: true, scroll: null, ...spot() });
     await wait(GLIDE_MS);
+    if (motion !== motionGeneration) return;
     set({ presses: state.presses + 1 });
     perchTimer = setInterval(() => {
-      if (!element.isConnected) return;
+      if (motion !== motionGeneration || !element.isConnected) return;
       const next = spot();
       if (Math.abs(next.x - state.x) > 2 || Math.abs(next.y - state.y) > 2) set(next);
     }, 120);

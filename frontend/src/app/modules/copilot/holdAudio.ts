@@ -23,69 +23,40 @@ export function beatsHeard(line: { text: string; pauses?: number[]; beats?: stri
 }
 
 const CONNECTING: Line[] = [
-  { src: '/voice/connecting-1.m4a', text: "Hold on, I'm getting set up. I'll be right with you." },
-  { src: '/voice/connecting-2.m4a', text: "I'm warming up. One more second." },
-  { src: '/voice/connecting-3.m4a', text: 'Almost there. Thanks for waiting.' },
+  { src: '/voice/connecting-1.m4a?v=marius-1', text: "Hold on, I'm getting set up. I'll be right with you." },
+  { src: '/voice/connecting-2.m4a?v=marius-1', text: "I'm warming up. One more second." },
+  { src: '/voice/connecting-3.m4a?v=marius-1', text: 'Almost there. Thanks for waiting.' },
 ];
 /** Said once, if the call is still not up after the others. */
 const SLOW: Line = {
-  src: '/voice/connecting-slow.m4a',
+  src: '/voice/connecting-slow.m4a?v=marius-1',
   text: "This is taking a little longer than usual. Thanks for your patience, I'm nearly there.",
 };
 
 /** Reminders for a quiet call, in a random order each time. */
 const NUDGES: Line[] = [
-  { src: '/voice/nudge-1.m4a', text: "I'm still here if you want to ask anything." },
-  { src: '/voice/nudge-2.m4a', text: 'Want me to walk you through my projects?' },
-  { src: '/voice/nudge-3.m4a', text: 'I can also help you book a free consultation.' },
-  { src: '/voice/nudge-4.m4a', text: 'Ask me about my research, my work history, or anything on the site.' },
+  { src: '/voice/nudge-1.m4a?v=marius-1', text: "I'm still here if you want to ask anything." },
+  { src: '/voice/nudge-2.m4a?v=marius-1', text: 'Want me to walk you through my projects?' },
+  { src: '/voice/nudge-3.m4a?v=marius-1', text: 'I can also help you book a free consultation.' },
+  { src: '/voice/nudge-4.m4a?v=marius-1', text: 'Ask me about my research, my work history, or anything on the site.' },
 ];
 /** Is this one of the quiet-call reminders (not the muted notice)? */
 export const isNudge = (text: string) => NUDGES.some((line) => line.text === text);
-const MUTED: Line = { src: '/voice/nudge-muted.m4a', text: "I can't hear you right now. It looks like your mic is muted." };
+const MUTED: Line = { src: '/voice/nudge-muted.m4a?v=marius-1', text: "I can't hear you right now. It looks like your mic is muted." };
 
-/**
- * Said while the answer is being worked out, in a random order each time, so a slow model never means silence. Each
- * clip is one flowing utterance of a few beats ("Hmmm... let me see..."), recorded to follow the one before it: an
- * opener, then continuations that start mid-thought, so a chain sounds like one person thinking aloud and not a list
- * of separate phrases.
- */
 const OPENERS: Line[] = [
-  { src: '/voice/think-open-1.m4a', text: 'Hmmmmmm... I... see... Lemme think here, for a sec.', pauses: [1.55, 3.16, 4.57], beats: ['Hmmm...', 'I... see...', 'Lemme think here,', 'for a sec.'] },
-  { src: '/voice/think-open-2.m4a', text: 'Mmmm. Okay... Lemme see here...', pauses: [1.45, 3.03], beats: ['Mmmm.', 'Okay...', 'Lemme see here...'] },
-  { src: '/voice/think-open-3.m4a', text: 'Hmmmmm... Right. Let me think about that...', pauses: [1.65, 3.47], beats: ['Hmmm...', 'Right.', 'Let me think about that...'] },
-  { src: '/voice/think-open-4.m4a', text: 'Ahhh. Okay... Let me have a look...', pauses: [1.4, 3.26], beats: ['Ahhh.', 'Okay...', 'Let me have a look...'] },
+  { src: '/voice/think-open-1.m4a?v=marius-1', text: 'Let me check.' },
+  { src: '/voice/think-open-2.m4a?v=marius-1', text: 'One moment.' },
+  { src: '/voice/think-open-3.m4a?v=marius-1', text: 'Let me see.' },
 ];
-const MIDDLES: Line[] = [
-  { src: '/voice/think-mid-1.m4a', text: 'Hmmm... Let me find the right part...', pauses: [1.54], beats: ['Hmmm...', 'Let me find the right part...'] },
-  { src: '/voice/think-mid-2.m4a', text: 'Mmmmm. Give me just a sec...', pauses: [1.44], beats: ['Mmmm.', 'Give me just a sec...'] },
-  { src: '/voice/think-mid-3.m4a', text: 'Okay... One moment... Pulling that up...', pauses: [1.26, 3.52], beats: ['Okay...', 'One moment...', 'Pulling that up...'] },
-];
-/** For a plain "yes" or "sure": the answer is an action, so the wait sounds like getting on with it, not like pondering. */
-const BRISK_OPENERS = [OPENERS[1], OPENERS[3]];
-const BRISK_MIDDLES = [MIDDLES[1], MIDDLES[2]];
-const LONG_WAIT: Line = { src: '/voice/think-long.m4a', text: "Sorry... This is taking a little while. I'm really getting into it...", pauses: [1.33, 3.88], beats: ['Sorry...', 'This is taking a little while.', "I'm really getting into it..."] };
-/** Played when the answer arrives after fillers, so they flow into it. */
-const CLOSERS: Line[] = [
-  { src: '/voice/think-close-1.m4a', text: 'Ahhh... here it is.' },
-  { src: '/voice/think-close-2.m4a', text: 'Okay... got it.' },
-  { src: '/voice/think-close-3.m4a', text: 'Right... here we go.' },
-];
-
 const GAP_MS = 2200;
-/** Fillers start only if the answer is not back by then, so an instant or quick answer is never preceded by one. */
-const THINK_DELAY_MS = 1500;
-/** A breath between clips, so the chain sounds like one person thinking and not a playlist changing tracks. */
-const THINK_GAP_MS = 1200;
-/** When the answer lands mid-filler, the filler runs on to its next pause if that is this close; further off, it fades. */
-const FINISH_BEAT_MS = 1800;
-const THINK_LONG_AFTER_MS = 9000;
+let lastFillerAt = -Infinity;
 const SLOW_AFTER_MS = 12_000;
 const FADE_MS = 200;
 /** A quiet call is nudged every 40 to 60 seconds, up to this many times until someone speaks again. */
 const NUDGE_MIN_MS = 40_000;
 const NUDGE_MAX_MS = 60_000;
-const MAX_NUDGES = 3;
+const MAX_NUDGES = 1;
 
 const cache = new Map<string, HTMLAudioElement>();
 
@@ -142,9 +113,24 @@ function clip(src: string): HTMLAudioElement {
   return audio;
 }
 
+/** Reveal the short recorded line on the media clock, including playback stalls. */
+function followClip(audio: HTMLAudioElement, text: string, onLine: (text: string) => void) {
+  const words = text.split(/\s+/);
+  let shown = 0;
+  const update = () => {
+    if (!Number.isFinite(audio.duration) || audio.paused) return;
+    const count = Math.min(words.length, 1 + Math.floor(words.length * audio.currentTime / audio.duration));
+    if (count !== shown) onLine(words.slice(0, count).join(' '));
+    shown = count;
+  };
+  audio.onplaying = audio.ontimeupdate = update;
+}
+
 /** Fade a clip out and stop it. */
 function fadeOut(audio: HTMLAudioElement | null) {
-  if (!audio || audio.paused) return;
+  if (!audio) return;
+  audio.ontimeupdate = audio.onplaying = null;
+  if (audio.paused) return;
   audio.onended = null;
   const start = audio.volume;
   const steps = 8;
@@ -162,7 +148,7 @@ function fadeOut(audio: HTMLAudioElement | null) {
 
 /** Fetch the clips ahead of the click, so the first one starts with no wait. */
 export function preloadHold() {
-  for (const line of [...CONNECTING, SLOW, ...NUDGES, MUTED, ...OPENERS, ...MIDDLES, LONG_WAIT, ...CLOSERS]) clip(line.src);
+  for (const line of [...CONNECTING, SLOW, ...NUDGES, MUTED, ...OPENERS]) clip(line.src);
   for (const src of Object.values(SPOKEN_REPLIES)) clip(src);
 }
 
@@ -180,7 +166,6 @@ export function startHold(onLine: (text: string) => void) {
   stopHold(onLine);
   const mine = ++holdToken;
   const startedAt = Date.now();
-  let slowSaid = false;
 
   const play = (line: Line, then: () => void) => {
     const audio = clip(line.src);
@@ -193,7 +178,7 @@ export function startHold(onLine: (text: string) => void) {
       onLine('');
       then();
     };
-    onLine(line.text);
+    followClip(audio, line.text, onLine);
     audio.play().catch(() => {
       // Blocked or missing: stay silent for this call rather than retry.
       if (holdToken === mine) {
@@ -203,24 +188,17 @@ export function startHold(onLine: (text: string) => void) {
     });
   };
 
-  const next = (index: number) => {
+  const scheduleSlowLine = () => {
     if (holdToken !== mine) return;
-    if (index < CONNECTING.length) {
-      holdTimer = setTimeout(() => holdToken === mine && play(CONNECTING[index], () => next(index + 1)), GAP_MS);
-      return;
-    }
-    // The set is spent: one apology if the call is still not up, once enough time has passed.
-    if (slowSaid) return;
     const wait = Math.max(GAP_MS, SLOW_AFTER_MS - (Date.now() - startedAt));
     holdTimer = setTimeout(() => {
       if (holdToken !== mine) return;
-      slowSaid = true;
       play(SLOW, () => undefined);
     }, wait);
   };
 
-  // The first clip starts synchronously, inside the click.
-  play(CONNECTING[0], () => next(1));
+  // Start on the click and vary the line across calls.
+  play(pickOne(CONNECTING), scheduleSlowLine);
 }
 
 /** Stop the connecting lines now: the agent has joined, the call failed, or the visitor hung up. */
@@ -267,7 +245,7 @@ function scheduleNudge() {
       hooks.onLine('');
       scheduleNudge();
     };
-    hooks.onLine(line.text);
+    followClip(audio, line.text, hooks.onLine);
     audio.play().then(() => noteSpoken(line.text, audio), () => {
       if (nudgeToken === mine) {
         nudgeCurrent = null;
@@ -278,8 +256,7 @@ function scheduleNudge() {
 }
 
 /**
- * A connected call that goes quiet is nudged every 10 to 20 seconds (a saved line, said in my voice), up to
- * four times, and starts over whenever anyone speaks. `muted` says whether the visitor's mic is off.
+ * A connected call that goes quiet gets one reminder, and starts over whenever anyone speaks. `muted` says whether the visitor's mic is off.
  */
 export function startNudges(onLine: (text: string) => void, muted: () => boolean) {
   stopNudges();
@@ -342,7 +319,7 @@ export function stopNudges() {
 /* ---------- Thinking fillers ---------- */
 
 export type Thinking = {
-  /** The answer is ready: fade out the clip in progress, say a closer if a whole filler was heard, then resolve. */
+  /** The answer is ready: release the answer immediately. */
   finish: () => Promise<void>;
   /** Someone started speaking: stop at once. */
   cancel: () => void;
@@ -356,133 +333,71 @@ const pickOne = <T,>(items: readonly T[], not?: T): T => {
   return pool[Math.floor(Math.random() * pool.length)];
 };
 
-/**
- * Fillers while an answer is worked out: after a short delay, an opener ("Hmm", "Let me see"), then one more
- * ("One second"), each finishing before the next begins, and one "taking a while" line if it is still not ready. Then
- * silence. When the answer arrives, `finish()` lets the clip in progress reach its next pause (or fades it if that is
- * far off), and adds a closer ("Ahh, here it is") only after a filler that was heard in full, so a long wait still
- * flows into the answer.
- */
+/** One brief acknowledgement for a slow lookup. Never queue speech behind it. */
 export function startThinking(onLine: (text: string) => void, options: { brisk?: boolean } = {}): Thinking {
-  let live = true;
-  /** Fillers heard to the end. A closer only follows those; one cut short goes straight to the answer. */
-  let heard = 0;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let current: { audio: HTMLAudioElement; done: Promise<void>; end: () => void; line: Line } | null = null;
-  const startedAt = Date.now();
-
-  const play = (line: Line): Promise<void> => {
+  let current: HTMLAudioElement | undefined;
+  const timer = setTimeout(() => {
+    if (options.brisk || performance.now() - lastFillerAt < 30_000) return;
+    const line = pickOne(OPENERS, lastOpener);
     const audio = clip(line.src);
+    current = audio;
     audio.currentTime = 0;
     audio.volume = 1;
-    let end = () => undefined;
-    const done = new Promise<void>((resolve) => {
-      end = () => {
-        audio.onended = null;
-        audio.ontimeupdate = null;
-        if (current?.audio === audio) current = null;
-        onLine('');
-        resolve();
-      };
-      audio.onended = () => {
-        heard += 1;
-        end();
-      };
-    });
-    current = { audio, done, end, line };
-    let shown = beatsHeard(line, 0);
-    onLine(shown);
-    audio.ontimeupdate = () => {
-      const now = beatsHeard(line, audio.currentTime);
-      if (now !== shown && current?.audio === audio) onLine((shown = now));
-    };
-    audio.play().then(() => noteSpoken(line.text, audio), end);
-    return done;
-  };
-
-  // One opener and one follow-on, then quiet until the "taking a while" line: a steady thinker, not a stream of phrases.
-  const opener = options.brisk ? pickOne(BRISK_OPENERS, lastOpener) : pickOne(OPENERS, lastOpener);
-  lastOpener = opener;
-  const sequence = [opener, pickOne(options.brisk ? BRISK_MIDDLES : MIDDLES)];
-
-  const next = (index: number) => {
-    if (!live) return;
-    if (index < sequence.length) {
-      void play(sequence[index]).then(() => {
-        if (live) timer = setTimeout(() => next(index + 1), THINK_GAP_MS);
-      });
-      return;
-    }
-    // The set is spent and the answer is still not here: one line, once.
-    const wait = Math.max(THINK_GAP_MS, THINK_LONG_AFTER_MS - (Date.now() - startedAt));
-    timer = setTimeout(() => {
-      if (live) void play(LONG_WAIT);
-    }, wait);
-  };
-  timer = setTimeout(() => next(0), THINK_DELAY_MS);
-
-  return {
-    async finish() {
-      live = false;
-      clearTimeout(timer);
-      // The answer is ready, so it is not held behind a 5 to 6 second filler, but the filler is not cut mid-word either:
-      // it runs on to its next pause when that is close. Stopped on a pause, it goes straight into the answer, with no closer.
-      const playing = current;
-      if (playing) {
-        const at = playing.audio.currentTime;
-        const pause = playing.line.pauses?.find((time) => time > at + 0.05);
-        const wait = pause === undefined ? Infinity : (pause - at) * 1000;
-        if (wait <= FINISH_BEAT_MS) {
-          await Promise.race([playing.done, new Promise((resolve) => setTimeout(resolve, wait))]);
-        }
-        if (current === playing) {
-          current = null;
-          playing.audio.ontimeupdate = null;
-          onLine('');
-          fadeOut(playing.audio);
-          await new Promise((resolve) => setTimeout(resolve, FADE_MS));
-        }
-      }
-      if (heard > 0) await play(pickOne(CLOSERS));
-    },
-    cancel() {
-      live = false;
-      clearTimeout(timer);
-      const playing = current;
-      current = null;
+    audio.onended = audio.onerror = () => {
+      if (current !== audio) return;
+      current = undefined;
       onLine('');
-      if (playing) {
-        playing.audio.onended = null;
-        playing.audio.ontimeupdate = null;
-        fadeOut(playing.audio);
-      }
-    },
+    };
+    followClip(audio, line.text, onLine);
+    void audio.play().then(() => {
+      if (current !== audio) return;
+      lastOpener = line;
+      lastFillerAt = performance.now();
+      noteSpoken(line.text, audio);
+    }, () => { current = undefined; });
+  }, 2300);
+
+  const cancel = () => {
+    clearTimeout(timer);
+    if (!current) return;
+    current.onerror = current.onended = null;
+    fadeOut(current);
+    current = undefined;
+    onLine('');
   };
+  return { cancel, async finish() { cancel(); } };
 }
 
-/** Pre-recorded replies to small talk, by exact text (the same wordings as backend/src/copilot/answers.ts). Typed greetings are spoken on a call. */
 const SPOKEN_REPLIES: Record<string, string> = {
-  "Hey, it's AI Pujan. I can take you through my work, my research or my writing, or point you at whatever is closest to what you're building.": '/voice/hello-1.m4a',
-  "Hi, I'm AI Pujan. Want a tour of my work, or is there something you're building I can help with?": '/voice/hello-2.m4a',
-  "Hello! I'm AI Pujan. Ask me about my projects, my writing, or my research.": '/voice/hello-3.m4a',
-  'Hey there. AI Pujan here. What would you like to see first?': '/voice/hello-4.m4a',
-  'Hi again! What would you like to look at?': '/voice/hello-again-1.m4a',
-  'Hey, still here. Ask me about a project, a paper, or my work history.': '/voice/hello-again-2.m4a',
-  'Hello again. Where should we go next?': '/voice/hello-again-3.m4a',
+  "Hey, it's AI Pujan. I can take you through my work, my research or my writing, or point you at whatever is closest to what you're building.": '/voice/hello-1.m4a?v=marius-1',
+  "Hi, I'm AI Pujan. Want a tour of my work, or is there something you're building I can help with?": '/voice/hello-2.m4a?v=marius-1',
+  "Hello! I'm AI Pujan. Ask me about my projects, my writing, or my research.": '/voice/hello-3.m4a?v=marius-1',
+  'Hey there. AI Pujan here. What would you like to see first?': '/voice/hello-4.m4a?v=marius-1',
+  'Hi again! What would you like to look at?': '/voice/hello-again-1.m4a?v=marius-1',
+  'Hey, still here. Ask me about a project, a paper, or my work history.': '/voice/hello-again-2.m4a?v=marius-1',
+  'Hello again. Where should we go next?': '/voice/hello-again-3.m4a?v=marius-1',
 };
 
 /** Plays the recording for a reply, if there is one. Resolves true when it played to the end, false when there was none. */
-export function playSpokenReply(text: string): Promise<boolean> | null {
+let stopGreeting: (() => void) | undefined;
+export function playSpokenReply(text: string, onLine: (line: string) => void) {
   const src = SPOKEN_REPLIES[text];
-  if (!src) return null;
+  if (!src) return;
+  stopGreeting?.();
   const audio = clip(src);
   audio.currentTime = 0;
   audio.volume = 1;
-  return new Promise((resolve) => {
-    audio.onended = () => resolve(true);
-    audio.onerror = () => resolve(false);
-    audio.play().then(() => noteSpoken(text, audio), () => resolve(false));
-  });
+  const clear = () => {
+    if (stopGreeting !== clear) return;
+    stopGreeting = undefined;
+    audio.onerror = audio.onended = null;
+    fadeOut(audio);
+    onLine('');
+  };
+  stopGreeting = clear;
+  audio.onended = audio.onerror = clear;
+  followClip(audio, text, onLine);
+  void audio.play().then(() => { if (stopGreeting === clear) noteSpoken(text, audio); }, clear);
 }
 
 /* ---------- The moon's walk ---------- */
@@ -494,19 +409,19 @@ export function playSpokenReply(text: string): Promise<boolean> | null {
  */
 const WALK = {
   start: [
-    { src: '/voice/walk-start-1.m4a', text: 'Let me find that one...' },
-    { src: '/voice/walk-start-2.m4a', text: 'One sec... finding it...' },
-    { src: '/voice/walk-start-3.m4a', text: 'Okay... heading over there...' },
+    { src: '/voice/walk-start-1.m4a?v=marius-1', text: 'Let me find that one...' },
+    { src: '/voice/walk-start-2.m4a?v=marius-1', text: 'One sec... finding it...' },
+    { src: '/voice/walk-start-3.m4a?v=marius-1', text: 'Okay... heading over there...' },
   ],
   scroll: [
-    { src: '/voice/walk-scroll-1.m4a', text: 'Hmm... somewhere in here...' },
-    { src: '/voice/walk-scroll-2.m4a', text: 'Scrolling down a bit...' },
-    { src: '/voice/walk-scroll-3.m4a', text: "Hold on... it's a little further down..." },
+    { src: '/voice/walk-scroll-1.m4a?v=marius-1', text: 'Hmm... somewhere in here...' },
+    { src: '/voice/walk-scroll-2.m4a?v=marius-1', text: 'Scrolling down a bit...' },
+    { src: '/voice/walk-scroll-3.m4a?v=marius-1', text: "Hold on... it's a little further down..." },
   ],
   found: [
-    { src: '/voice/walk-found-1.m4a', text: 'Ahh, there it is.' },
-    { src: '/voice/walk-found-2.m4a', text: 'Found it!' },
-    { src: '/voice/walk-found-3.m4a', text: 'That one, right there.' },
+    { src: '/voice/walk-found-1.m4a?v=marius-1', text: 'Ahh, there it is.' },
+    { src: '/voice/walk-found-2.m4a?v=marius-1', text: 'Found it!' },
+    { src: '/voice/walk-found-3.m4a?v=marius-1', text: 'That one, right there.' },
   ],
 } satisfies Record<string, Line[]>;
 export type WalkStep = keyof typeof WALK;
@@ -515,6 +430,7 @@ let callOn = false;
 /** voice.ts says when a call is connecting or up, so the walk keeps quiet then. */
 export function setCallOn(on: boolean) {
   callOn = on;
+  if (!on) stopGreeting?.();
   if (on) {
     stopWalkLine();
     stopReply();

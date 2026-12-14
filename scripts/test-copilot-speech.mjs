@@ -101,3 +101,10 @@ await speech.keepSummary('/work/riley', { text: 'x', actions: [] });
 
 gateway.close();
 console.log('copilot speech: ok');
+
+const quiet = Buffer.alloc(4800);
+for (let i = 0; i < quiet.length; i += 2) quiet.writeInt16LE(320, i);
+quiet.writeInt16LE(-20000, 0);
+speech.levelReply(quiet);
+assert.ok(quiet.readInt16LE(2) > 1500);
+assert.ok(Math.abs(quiet.readInt16LE(0)) <= 26030);

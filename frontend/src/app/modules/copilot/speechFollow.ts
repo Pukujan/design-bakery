@@ -65,3 +65,15 @@ export function namedCard(answer: string, cards: Array<{ title: string }>): numb
  * `height` the bubble's. It grew upward only, so with the moon parked near the top its first line was above the window.
  */
 export const bubbleBelow = (top: number, height: number, gap = 52, margin = 8) => top - gap - height < margin;
+
+
+/** Keep the current phrase on screen as LiveKit releases spoken words. */
+export function livePhrase(transcript: string): string {
+  let phrase = '';
+  for (const word of transcript.trim().split(/\s+/)) {
+    if (/[.!?。！？]["’”)]?$/.test(phrase) || phrase.length + word.length >= 88 ||
+        (phrase.length > 44 && /[,;:]$/.test(phrase))) phrase = '';
+    phrase = phrase ? phrase + ' ' + word : word;
+  }
+  return phrase.slice(-BUBBLE_MAX);
+}

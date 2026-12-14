@@ -167,6 +167,9 @@ let state: CopilotState = { messages: load(), busy: false, open: false, heroVisi
 let nextId = state.messages.reduce((max, m) => Math.max(max, m.id), 0) + 1;
 const listeners = new Set<() => void>();
 let abort: AbortController | null = null;
+let voiceRequest: AbortController | null = null;
+// A move may outlive the HTTP request that started it. Keep its lifetime scoped to the call.
+let moveGeneration = 0;
 let navigateFn: ((path: string) => void) | null = null;
 let pass: { value: string; at: number } | null = null;
 
@@ -306,7 +309,8 @@ function walkSay(step: WalkStep, aloud: boolean, ms?: number) {
 
 /** Waits for a link to a path to be on the page; null if it never shows up. */
 async function linkFor(path: string, ms = 3000): Promise<HTMLElement | null> {
-  for (let waited = 0; waited <= ms; waited += 120) {
+  const move = moveGeneration;
+  for (let waited = 0; move === moveGeneration && waited <= ms; waited += 120) {
     const link = document.querySelector<HTMLElement>(`a[href="${path.replace(/"/g, '')}"]`);
     if (link) return link;
     await pause(120);
@@ -320,6 +324,7 @@ async function linkFor(path: string, ms = 3000): Promise<HTMLElement | null> {
  * simply goes there.
  */
 async function journey(path: string, aloud = false) {
+  const move = moveGeneration;
   const list = detailParent(path);
   if (!list) return;
   agentCursor.release(25_000);
@@ -328,11 +333,14 @@ async function journey(path: string, aloud = false) {
   if (!card) {
     // Not on this page: go to the list page first, by pressing its link.
     await agentCursor.pointAtLinkFor(list);
+    if (move !== moveGeneration) return;
     if (navigateFn) navigateFn(list);
     else window.location.assign(list);
     const hash = list.split('#')[1];
-    for (let tries = 0; tries < 25 && hash && !document.getElementById(hash); tries += 1) await pause(120);
+    for (let tries = 0; move === moveGeneration && tries < 25 && hash && !document.getElementById(hash); tries += 1) await pause(120);
+    if (move !== moveGeneration) return;
     card = await linkFor(path);
+    if (move !== moveGeneration) return;
   }
   if (!card) {
     if (navigateFn) navigateFn(path);
@@ -342,16 +350,23 @@ async function journey(path: string, aloud = false) {
   }
   // Scroll to the card slowly, wheel and all, then point at it and press.
   await scrollToCard(card, aloud);
+  if (move !== moveGeneration) return;
   if (aloud) await walkIdle();
+  if (move !== moveGeneration) return;
   walkSay('found', aloud);
   await agentCursor.pointAtLinkFor(path);
+  if (move !== moveGeneration) return;
   card.click();
   // On the new page: back to the top, and the cursor taps its title.
   await pause(500);
-  for (let tries = 0; tries < 25 && window.location.pathname !== path; tries += 1) await pause(120);
+  if (move !== moveGeneration) return;
+  for (let tries = 0; move === moveGeneration && tries < 25 && window.location.pathname !== path; tries += 1) await pause(120);
+  if (move !== moveGeneration) return;
   scrollStageToTop({ slow: false });
   await pause(500);
+  if (move !== moveGeneration) return;
   await agentCursor.pointAtElement(document.querySelector('main h1, h1'));
+  if (move !== moveGeneration) return;
   agentCursor.release(6000);
 }
 
@@ -371,6 +386,7 @@ function cardInReach(card: HTMLElement): boolean {
  * and a card that is still out of reach is put in place at once.
  */
 async function scrollToCard(card: HTMLElement, aloud = false) {
+  const move = moveGeneration;
   for (let attempt = 0; attempt < 2 && !cardInReach(card); attempt += 1) {
     const rect = card.getBoundingClientRect();
     // Land the card in the middle of the screen (or just under the header when it is taller than the window).
@@ -380,8 +396,10 @@ async function scrollToCard(card: HTMLElement, aloud = false) {
       if (attempt === 0) walkSay('scroll', aloud, Math.max(2600, seconds * 1000));
       agentCursor.startScroll(rect.top > 0 ? 'down' : 'up', seconds * 1000);
       await pause(seconds * 1000);
+      if (move !== moveGeneration) return;
     }
     await agentCursor.settle(card);
+    if (move !== moveGeneration) return;
   }
   if (!cardInReach(card)) {
     setStageScroll(card.getBoundingClientRect().top + window.scrollY - Math.max(110, (screenHeight() - card.offsetHeight) / 2));
@@ -404,24 +422,32 @@ async function keyboardDown() {
  * once the first card is on screen, so the answer is spoken while the rest are shown.
  */
 async function showCards(slugs: string[]) {
+  const move = moveGeneration;
   const paths = slugs.map((slug) => `/work/${slug}`);
   agentCursor.release(25_000);
   if (!document.querySelector(`a[href="${paths[0]}"]`)) await copilot.go('/#work', { slow: true, agent: true });
+  if (move !== moveGeneration) return;
   const cards: HTMLElement[] = [];
   for (const path of paths) {
     const card = await linkFor(path, cards.length ? 0 : 3000);
+    if (move !== moveGeneration) return;
     if (card) cards.push(card);
   }
   // Top to bottom, so the page only ever scrolls down.
   cards.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
   if (!cards.length) return;
   await scrollToCard(cards[0]);
+  if (move !== moveGeneration) return;
   await agentCursor.pointAtElement(cards[0]);
+  if (move !== moveGeneration) return;
   void (async () => {
     for (const card of cards.slice(1)) {
       await pause(1800);
+      if (move !== moveGeneration) return;
       await scrollToCard(card);
+      if (move !== moveGeneration) return;
       await agentCursor.pointAtElement(card);
+      if (move !== moveGeneration) return;
     }
     agentCursor.release(3000);
   })();
@@ -446,21 +472,25 @@ function headingFor(anchor: string, heading: string): HTMLElement | null {
 let citeQueue: Promise<void> = Promise.resolve();
 /** Several citations in one answer are walked to one after the other, never at once. */
 function cite(action: Extract<CopilotAction, { kind: 'cite' }>, holdMs?: number): Promise<void> {
-  const run = citeQueue.then(() => walkTo(action, holdMs)).catch(() => undefined);
+  const move = moveGeneration;
+  const run = citeQueue.then(() => move === moveGeneration ? walkTo(action, holdMs) : undefined).catch(() => undefined);
   citeQueue = run;
   return run;
 }
 
 /** `holdMs` is how long the passage takes to speak: the moon stays at the heading and the quote stays lit for that long. */
 async function walkTo(action: Extract<CopilotAction, { kind: 'cite' }>, holdMs = 14_000) {
+  const move = moveGeneration;
   for (const step of planRoute(window.location.pathname, action.path, action.anchor)) {
     if (step.kind === 'page') await copilot.go(step.path, { slow: true, agent: true });
+    if (move !== moveGeneration) return;
   }
   // The post or paper may still be loading from the API.
   let heading: HTMLElement | null = null;
   for (let waited = 0; waited <= 6000 && !heading; waited += 150) {
     heading = headingFor(action.anchor, action.heading);
     if (!heading) await pause(150);
+    if (move !== moveGeneration) return;
   }
   if (!heading) {
     agentCursor.release(2500);
@@ -477,12 +507,15 @@ async function walkTo(action: Extract<CopilotAction, { kind: 'cite' }>, holdMs =
     if (seconds > 0) {
       agentCursor.startScroll(down ? 'down' : 'up', seconds * 1000);
       await pause(seconds * 1000 + 250);
+      if (move !== moveGeneration) return;
     }
   }
   // Tap the heading from the margin beside it and stay there while the passage is spoken.
   await agentCursor.perch(heading);
+  if (move !== moveGeneration) return;
   if (action.quote) highlightQuote(heading, action.quote, holdMs);
   await pause(Math.min(holdMs, 1500));
+  if (move !== moveGeneration) return;
   agentCursor.release(Math.max(0, holdMs - 1500) + 1500);
 }
 
@@ -504,7 +537,8 @@ function showNamedCard(answer: string): boolean {
   stopSwipe?.();
   const seconds = scrollStageToElement(link, { slow: true, offset: -Math.round(window.innerHeight * 0.18) });
   if (seconds > 0) agentCursor.startScroll(link.getBoundingClientRect().top > 0 ? 'down' : 'up', seconds * 1000);
-  window.setTimeout(() => void agentCursor.perch(heading ?? link), seconds * 1000 + 150);
+  const move = moveGeneration;
+  window.setTimeout(() => { if (move === moveGeneration) void agentCursor.perch(heading ?? link); }, seconds * 1000 + 150);
   agentCursor.release(Math.max(8000, (answer.length / 14) * 1000 + 3000));
   return true;
 }
@@ -617,7 +651,26 @@ export const copilot = {
   songUrl: (id: string, audio = false, take = 1) =>
     `${base()}/api/copilot/songs/${id}${audio ? '/audio' : ''}${audio && take === 2 ? '?take=2' : ''}`,
   /** A call ended or the chat was cleared: a booking under way is over. */
-  resetFlow: () => { callFlow = null; },
+  resetFlow() {
+    callFlow = null;
+    moveGeneration += 1;
+    stopSwipe?.();
+    setStageScroll(window.scrollY);
+    clearQuote();
+    agentCursor.endCall();
+    citeQueue = Promise.resolve();
+    pendingMoves = [];
+    pendingSteps = [];
+    pendingCites = [];
+    pendingSwipe = [];
+    listMove = false;
+    if (voiceRequest && voiceRequest === abort) {
+      voiceRequest.abort();
+      voiceRequest = null;
+      abort = null;
+      set({ busy: false });
+    }
+  },
   setDraft: (draft: string) => set({ draft }),
   setHeroVisible: (heroVisible: boolean) => {
     if (state.heroVisible !== heroVisible) set({ heroVisible });
@@ -650,6 +703,7 @@ export const copilot = {
     // to the card, and clicking it.
     // From one paper to the next (or back) the visitor is already inside the list's pages: they go straight there, not out to the
     // list and back through a card, which took ten seconds and failed going backwards (2026-11-05, "Previous" stayed on the page).
+    const move = moveGeneration;
     const sibling = detailParent(path) !== null && detailParent(path) === detailParent(window.location.pathname);
     if (options.agent && detailParent(path) && !path.includes('#') && !sibling) return journey(path, options.aloud);
     const [pathname, hash] = path.split('#');
@@ -665,13 +719,15 @@ export const copilot = {
         if (options.agent) {
           const shown = target ?? document.querySelector('main h1, h1');
           window.setTimeout(() => {
+            if (move !== moveGeneration) return resolve();
             // The move is over once "there it is" has started, so a reply that is already waiting does not start under it.
-            const found = options.aloud && target ? walkIdle().then(() => walkSay('found', true)) : Promise.resolve();
+            const found = options.aloud && target ? walkIdle().then(() => { if (move === moveGeneration) walkSay('found', true); }) : Promise.resolve();
             void Promise.all([found, agentCursor.pointAtElement(shown)]).then(() => resolve());
           }, seconds * 1000 + 150);
         } else resolve();
       });
     const run = (): Promise<void> => {
+      if (move !== moveGeneration) return Promise.resolve();
       if (options.agent) agentCursor.release(options.slow ? 9000 : 2500);
       if (options.aloud) walkSay('start', true, 2600);
       if (!pathname || pathname === window.location.pathname) return scroll();
@@ -681,6 +737,10 @@ export const copilot = {
       return new Promise<void>((resolve) => {
         let tries = 0;
         const wait = window.setInterval(() => {
+          if (move !== moveGeneration) {
+            window.clearInterval(wait);
+            return resolve();
+          }
           tries += 1;
           if (!hash || document.getElementById(hash) || tries > 25) {
             window.clearInterval(wait);
@@ -819,11 +879,13 @@ export const copilot = {
     citedKeys.clear();
     pendingSwipe = [];
     firstCiteKey = '';
-    abort = new AbortController();
+    const request = new AbortController();
+    abort = request;
+    voiceRequest = voice ? request : null;
     try {
-      await stream([...history, { role: 'user', content: question }], page, replyId, abort.signal, false, voice, summary, options.toMe === true);
+      await stream([...history, { role: 'user', content: question }], page, replyId, request.signal, false, voice, summary, options.toMe === true);
     } catch (error) {
-      if (abort.signal.aborted) {
+      if (request.signal.aborted) {
         flushText(replyId);
         patchMessage(replyId, (m) => ({ streaming: false, text: m.text || 'Stopped.' }));
       } else {
@@ -837,9 +899,13 @@ export const copilot = {
       reveals.delete(replyId);
       voiceReplies.delete(replyId);
       patchMessage(replyId, () => ({ streaming: false, steps: [] }));
-      set({ busy: false });
-      abort = null;
+      if (abort === request) {
+        abort = null;
+        voiceRequest = null;
+        set({ busy: false });
+      }
     }
+    if (request.signal.aborted) return '';
     void condense();
     const answer = state.messages.find((message) => message.id === replyId);
     return answer?.error ? 'Sorry, the response was interrupted. Please try again.' : answer?.text ?? '';
@@ -1013,6 +1079,7 @@ async function stream(
       stall = setTimeout(() => reject(new Error('copilot stream stalled')), STALL_MS);
     });
     const { done, value } = await Promise.race([reader.read(), quiet]).finally(() => clearTimeout(stall));
+    signal.throwIfAborted();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
     let newline: number;
@@ -1040,6 +1107,7 @@ function handle(event: Event, replyId: number) {
       steps: event.status === 'start' ? [...m.steps, event.name] : m.steps.filter((s) => s !== event.name),
     }));
   } else if (event.type === 'action') {
+    const generationAtAction = moveGeneration;
     if (event.action.kind === 'scrollstep') {
       pendingSteps.push({ path: event.action.path, at: event.action.at });
       return;
@@ -1057,7 +1125,7 @@ function handle(event: Event, replyId: number) {
         // A summary: only get to the page now; the swiping happens as he speaks (takeSwipe).
         if (citesThisTurn === 1) {
           const before = Promise.all(pendingMoves);
-          pendingMoves.push(before.then(() => (window.location.pathname === action.path ? undefined : copilot.go(action.path, { slow: true, agent: true }))).catch(() => undefined));
+          pendingMoves.push(before.then(() => (generationAtAction !== moveGeneration || window.location.pathname === action.path ? undefined : copilot.go(action.path, { slow: true, agent: true }))).catch(() => undefined));
         }
         pendingSwipe.push(action);
         return;
@@ -1065,7 +1133,7 @@ function handle(event: Event, replyId: number) {
       if (citesThisTurn === 1) {
         firstCiteKey = key;
         const before = Promise.all(pendingMoves);
-        pendingMoves.push(before.then(() => cite(action)).catch(() => undefined));
+        pendingMoves.push(before.then(() => generationAtAction === moveGeneration ? cite(action) : undefined).catch(() => undefined));
       } else pendingCites.push(action);
       return;
     }
@@ -1086,7 +1154,7 @@ function handle(event: Event, replyId: number) {
     if (event.action.kind === 'projects' && voiceReplies.has(replyId)) {
       const slugs = event.action.slugs;
       const before = Promise.all(pendingMoves);
-      pendingMoves.push(before.then(() => showCards(slugs)).catch(() => undefined));
+      pendingMoves.push(before.then(() => generationAtAction === moveGeneration ? showCards(slugs) : undefined).catch(() => undefined));
       return;
     }
     // Chips appear once the text has been typed. On a call there are no chips: the page moves instead.

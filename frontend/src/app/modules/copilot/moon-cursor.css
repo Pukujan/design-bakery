@@ -273,3 +273,16 @@ html[data-call-pill] main {
   opacity: 1;
   transform: scale(1);
 }
+[data-spoken-guide-active] {
+  border-radius: 3px;
+  outline: 1px solid color-mix(in srgb, var(--lab-accent, #c9f36a) 46%, transparent);
+  outline-offset: 3px;
+  background: color-mix(in srgb, var(--lab-accent, #c9f36a) 14%, transparent);
+  transition: background-color 180ms ease, outline-color 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-spoken-guide-active] {
+    transition: none;
+  }
+}

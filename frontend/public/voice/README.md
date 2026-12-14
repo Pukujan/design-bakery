@@ -1,15 +1,13 @@
 # Voice call hold lines
 
-`connecting-*.m4a` play while a voice call connects, `nudge-*.m4a` are the reminders for a quiet call, and `walk-*.m4a` are what the moon says as it walks a text-chat visitor to a page (`src/app/modules/copilot/holdAudio.ts`). All speak in the first person, as AI Pujan. They are the
-agent's own voice (Pocket TTS, stack `english-fast`), rendered from the speech server on the MacBook Pro (`ssh mac-pro`), where the speech models still run:
+`connecting-*.m4a` play while a voice call connects, `nudge-*.m4a` are the reminders for a quiet call, and `walk-*.m4a` are what the moon says as it walks a text-chat visitor to a page (`src/app/modules/copilot/holdAudio.ts`). The three short thinking lines, greetings and quips also use the English call voice, Pocket TTS Marius. Render when the English host is idle through the VPS gateway.
 
 ```bash
-curl -s -X POST http://127.0.0.1:8799/tts -H 'content-type: application/json' \
-  -d '{"text":"Almost there. Thanks for waiting.","stack":"english-fast","lang":"en"}' > clip.pcm
-# 16-bit mono PCM at 24000 Hz: wrap in a WAV, then: afconvert -f m4af -d aac -b 48000 clip.wav clip.m4a
+curl -fsS -X POST http://127.0.0.1:18800/tts -H 'content-type: application/json' -H 'x-speech-project: design-bakery' \
+  -d '{"text":"Almost there. Thanks for waiting.","stack":"english-fast","lang":"en","voice":"marius"}' > clip.pcm
 ```
 
-If the wording changes, change `LINES` in `holdAudio.ts` to match and re-render the clip.
+The response is 24 kHz mono PCM16. Target −21 dBFS RMS with a −2 dBFS peak ceiling, trim long leading silence and check decoded levels after AAC encoding. Update the matching line and asset version in `holdAudio.ts` when replacing clips.
 
 ## Replies read aloud
 
