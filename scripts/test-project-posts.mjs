@@ -11,6 +11,7 @@ import {
   dedupeProjectPosts,
   crossPostKey,
 } from '../backend/src/commandCenter/projectPosts.ts';
+import { validateProjectPostFeed } from '../backend/src/commandCenter/projectPostValidation.ts';
 import { creditLine, creditName, entityTargetsOf, linkEntitiesInMarkdown, parseJournalBody, parseStats, splitAccent, splitEntityRuns, splitFigure } from '../frontend/src/app/lib/journalBody.ts';
 import { shortDate, mergeFeed, projectPostHref, projectPostToFeedItem, sectionOf } from '../frontend/src/app/lib/latestFeed.ts';
 
@@ -29,6 +30,10 @@ assert.equal(
 );
 assert.deepEqual(await loadProjectPosts(null, () => assert.fail('must not fetch')), []);
 assert.equal(configFromEnv({ COMMAND_CENTER_API_URL: 'not a url' }), null);
+assert.deepEqual(validateProjectPostFeed('design-bakery', { site: 'design-bakery', posts: [{ id: 'x', title: 'Public' }] }), [{ id: 'x', title: 'Public' }]);
+assert.throws(() => validateProjectPostFeed('octo', { site: 'design-bakery', posts: [] }), /envelope/);
+assert.throws(() => validateProjectPostFeed('design-bakery', { site: 'design-bakery', posts: [{ id: 'x' }] }), /Incomplete/);
+assert.throws(() => validateProjectPostFeed('design-bakery', { site: 'design-bakery', posts: [{ id: 'x', title: 'A' }, { id: 'x', title: 'B' }] }), /Duplicate/);
 
 const config = configFromEnv({
   COMMAND_CENTER_API_URL: 'https://cc.example/',

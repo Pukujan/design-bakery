@@ -120,6 +120,21 @@ The ones the API cannot serve without:
 
 `OCTO_API_BASE` defaults to `https://octodb.design-bakery.com`.
 
+### Journal snapshots
+
+The API copies each configured project's published Command Center posts into its own
+`project_post_snapshots` row in the Design Bakery Octo workspace. The reader serves only
+that snapshot; a failed or invalid refresh leaves the last successful copy in place, and
+posts removed from the published feed disappear on the next successful replacement.
+The boot scheduler refreshes about once a minute. Apply
+[`supabase/migrations/019_project_post_snapshots.sql`](../supabase/migrations/019_project_post_snapshots.sql)
+to the workspace before deploying the snapshot reader. After the API has its production
+environment, a one shot refresh can be run with `pnpm run sync:project-posts`; check
+`GET /health/journal` for each project's stored count and timestamps. The API process also
+refreshes automatically. Configure `COMMAND_CENTER_API_URL`, optional
+`COMMAND_CENTER_API_KEY`, `COMMAND_CENTER_PROJECTS`, and `COMMAND_CENTER_SITE_URLS` in the
+API environment as needed; defaults keep this site scoped to `design-bakery`.
+
 ---
 
 ## 3. Rollback
