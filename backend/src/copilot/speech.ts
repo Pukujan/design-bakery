@@ -13,7 +13,7 @@ import { dbExec, dbQueryOne, isDataLayerConfigured } from '../../services/lib/db
 import { isAssetStorageConfigured, uploadOctoPublicFile } from '../../services/lib/octoFiles.js';
 
 /** Bump when the voice changes, so old clips are not played in a new voice. */
-const VOICE = 'v1|english-fast|en';
+const VOICE = 'v2|english-fast|en|marius';
 const SAMPLE_RATE = 24_000;
 /** A cold Pro loads the models first (21 s measured 2026-11-14); past this the reply stays silent. */
 const SYNTH_TIMEOUT_MS = 30_000;
@@ -140,7 +140,7 @@ async function synthesise(id: string, words: string): Promise<Buffer | null> {
       method: 'POST',
       // A project, no call id: the gateway puts it on the first server with room for the English stack, unpinned.
       headers: { 'content-type': 'application/json', 'x-speech-project': 'design-bakery' },
-      body: JSON.stringify({ text: words, stack: 'english-fast', lang: 'en' }),
+      body: JSON.stringify({ text: words, stack: 'english-fast', lang: 'en', voice: 'marius' }),
       signal: AbortSignal.timeout(SYNTH_TIMEOUT_MS),
     });
     if (!response.ok) throw new Error(`gateway ${response.status}`);

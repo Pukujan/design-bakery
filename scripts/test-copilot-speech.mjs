@@ -56,7 +56,7 @@ assert.ok(a && b && a.byteLength === 48_044, 'one second of audio in a WAV');
 assert.equal(seen.length, 1, 'synthesised once for two requests');
 assert.equal(seen[0].path, '/tts');
 assert.equal(seen[0].project, 'design-bakery');
-assert.deepEqual(seen[0].body, { text: reply, stack: 'english-fast', lang: 'en' });
+assert.deepEqual(seen[0].body, { text: reply, stack: 'english-fast', lang: 'en', voice: 'marius' });
 const again = await speech.registerReply(reply);
 assert.deepEqual(again, { id: first.id, ready: true }, 'ready the second time');
 assert.equal(seen.length, 1, 'not made again');

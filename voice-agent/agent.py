@@ -223,7 +223,10 @@ class _LocalStream(tts.ChunkedStream):
         t: LocalTTS = self._tts  # type: ignore[assignment]
         output_emitter.initialize(request_id=uuid.uuid4().hex, sample_rate=t.sample_rate, num_channels=1,
                                   mime_type='audio/pcm', frame_size_ms=40, stream=False)
-        async with t._http.post(f'{SPEECH}/tts', json={'text': self._input_text, 'stack': t._voice.stack, 'lang': t._voice.language},
+        payload = {'text': self._input_text, 'stack': t._voice.stack, 'lang': t._voice.language}
+        if t._voice.language == 'en':
+            payload['voice'] = 'marius'
+        async with t._http.post(f'{SPEECH}/tts', json=payload,
                                 timeout=aiohttp.ClientTimeout(total=60, sock_read=self._conn_options.timeout)) as r:
             r.raise_for_status()
             async for chunk in r.content.iter_any():
