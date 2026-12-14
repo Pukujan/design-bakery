@@ -44,7 +44,7 @@ const ROOTS = [
   {
     dir: 'backend/src',
     // newsJob.ts is a CLI entry for a timer (node backend/lib/copilot/newsJob.js), not imported.
-    entries: ['backend/src/server.ts', 'backend/src/copilot/newsJob.ts'],
+    entries: ['backend/src/server.ts', 'backend/src/copilot/newsJob.ts', 'backend/src/commandCenter/projectPostsJob.ts'],
   },
   {
     dir: 'backend/services/src',
