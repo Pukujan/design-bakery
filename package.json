@@ -21,6 +21,7 @@
     "migrate:firestore-to-supabase": "pnpm --dir backend/services run build && pnpm dlx tsx scripts/migrations/migrate-firestore-to-supabase.ts",
     "test:railway-build": "node scripts/test-railway-build.mjs",
     "test:homepage-content": "node scripts/test-homepage-content-stability.mjs",
+    "test:homepage-hero": "node scripts/test-homepage-hero.mjs",
     "test:project-posts": "node scripts/test-project-posts.mjs",
     "sync:project-posts": "pnpm --dir backend run build && node backend/lib/commandCenter/projectPostsJob.js",
     "sim:call": "node scripts/sim/call-sim.mjs",

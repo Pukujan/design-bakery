@@ -306,6 +306,20 @@
   padding-bottom: 0.05em;
 }
 
+.lab-hero-title--long {
+  max-width: 22ch;
+  font-size: clamp(1.8rem, 5.2vw, 4.75rem);
+  line-height: 0.98;
+  letter-spacing: 0.015em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.lab-hero-title--long .lab-hero-line {
+  overflow: visible;
+}
+
 .lab-letter {
   display: inline-block;
   will-change: transform;
@@ -896,6 +910,20 @@ a.lab-chip--solid[data-agent-hover] {
   color: var(--lab-muted);
 }
 
+.lab-hero-description {
+  max-width: 52ch;
+  margin: 0.9rem 0 0;
+  color: var(--lab-muted);
+  font-size: clamp(1rem, 1.55vw, 1.25rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.lab-hero-description--long {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+
 /* Lenis sets overscroll-behavior: contain on every data-lenis-prevent element, which stops a
    scroll at the end of the chat. Let it pass on to the page here. */
 .lab-root .lab-copilot .lab-thread {
@@ -918,6 +946,14 @@ a.lab-chip--solid[data-agent-hover] {
 
 .lab-scroll-hint:hover {
   color: var(--lab-accent);
+}
+
+.lab-scroll-hint--custom {
+  width: min(90vw, 38ch);
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .lab-scroll-hint span {
