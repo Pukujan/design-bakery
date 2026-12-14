@@ -52,3 +52,8 @@ const { isGoAhead } = await import(new URL('../frontend/src/app/modules/copilot/
 }
 
 console.log('copilot follow: bubble sentence, bubble side, named card, filler beats, go-ahead');
+
+assert.equal(follow.livePhrase('One sentence. The next'), 'The next');
+assert.equal(follow.livePhrase('First. Still speaking.'), 'Still speaking.');
+assert.equal(follow.livePhrase('We are'), 'We are');
+assert.ok(follow.livePhrase('word '.repeat(80)).length < 90);

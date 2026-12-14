@@ -13,7 +13,7 @@ import { dbExec, dbQueryOne, isDataLayerConfigured } from '../../services/lib/db
 import { isAssetStorageConfigured, uploadOctoPublicFile } from '../../services/lib/octoFiles.js';
 
 /** Bump when the voice changes, so old clips are not played in a new voice. */
-const VOICE = 'v2|english-fast|en|marius';
+const VOICE = 'v3|english-fast|en|marius|-21';
 const SAMPLE_RATE = 24_000;
 /** A cold Pro loads the models first (21 s measured 2026-11-14); past this the reply stays silent. */
 const SYNTH_TIMEOUT_MS = 30_000;
@@ -132,6 +132,26 @@ async function savedUrl(id: string): Promise<string | null> {
   return row?.audio_url ?? null;
 }
 
+/** Match the English call and recorded lines. Leave silence alone and keep peak headroom. */
+export function levelReply(pcm: Buffer): Buffer {
+  const samples = Math.floor(pcm.length / 2);
+  let energy = 0;
+  for (let i = 0; i < samples; i++) energy += pcm.readInt16LE(2 * i) ** 2;
+  const rms = Math.sqrt(energy / samples);
+  if (!samples || rms < 32768 * 10 ** (-52 / 20)) return pcm;
+  const gain = Math.min(10, 32768 * 10 ** (-21 / 20) / rms);
+  const ceiling = 32768 * 10 ** (-2 / 20);
+  const knee = ceiling * 0.8;
+  const headroom = ceiling - knee;
+  for (let i = 0; i < samples; i++) {
+    const value = pcm.readInt16LE(2 * i) * gain;
+    const limited = Math.abs(value) <= knee ? value :
+      Math.sign(value) * (knee + headroom * Math.tanh((Math.abs(value) - knee) / headroom));
+    pcm.writeInt16LE(Math.round(limited), 2 * i);
+  }
+  return pcm;
+}
+
 async function synthesise(id: string, words: string): Promise<Buffer | null> {
   const url = gateway();
   if (!url) return null;
@@ -146,7 +166,7 @@ async function synthesise(id: string, words: string): Promise<Buffer | null> {
     if (!response.ok) throw new Error(`gateway ${response.status}`);
     const pcm = Buffer.from(await response.arrayBuffer());
     if (pcm.byteLength < SAMPLE_RATE) throw new Error('too short');
-    const audio = wav(pcm);
+    const audio = wav(levelReply(pcm));
     remember(id, audio);
     void keep(id, words, audio);
     return audio;

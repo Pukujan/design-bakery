@@ -44,6 +44,7 @@ from livekit.plugins.turn_detector.english import EnglishModel
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
 import hush
 from speech_text import spoken
+from speech_level import SpeechLevel
 from stall_watchdog import StallWatchdog
 from telemetry import CallTelemetry
 from voiceprint import Heard, VoicePrint, load_embedder
@@ -229,10 +230,17 @@ class _LocalStream(tts.ChunkedStream):
         async with t._http.post(f'{SPEECH}/tts', json=payload,
                                 timeout=aiohttp.ClientTimeout(total=60, sock_read=self._conn_options.timeout)) as r:
             r.raise_for_status()
+            level = SpeechLevel(t.sample_rate)
             async for chunk in r.content.iter_any():
+                audio = level.push(chunk)
+                if not audio:
+                    continue
                 if t.first_ms is None:
                     t.first_ms = round((time.perf_counter() - self._started_time) * 1000)
-                output_emitter.push(chunk)
+                output_emitter.push(audio)
+            tail = level.push(b"", final=True)
+            if tail:
+                output_emitter.push(tail)
         output_emitter.flush()
 
 

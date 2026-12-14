@@ -7,7 +7,7 @@ import { nearestEdge } from './citeRoute';
 import { useCopilot } from './store';
 import { audioLevel, useVoice } from './voice';
 import { agentCursor } from './agentCursor';
-import { bubbleBelow, spokenFor, spokenSentence } from './speechFollow';
+import { bubbleBelow } from './speechFollow';
 import './moon-cursor.css';
 
 type Mood = 'happy' | 'scared' | 'whee' | 'sleepy' | 'wink' | 'love' | 'wow';
@@ -29,7 +29,7 @@ const rand = (min: number, max: number) => min + Math.random() * (max - min);
 export default function MoonCursor({ peek = null }: { peek?: ReplyPeek | null }) {
   const voice = useVoice();
   const agent = useAgentCursor();
-  const { messages, open: chatOpen } = useCopilot();
+  const { open: chatOpen } = useCopilot();
   const reduceMotion = useReducedMotion() ?? false;
   const active = voice.status !== 'idle' || agent.visible || agent.moonReturning;
   useEffect(() => agentCursor.setOnCall(voice.status !== 'idle'), [voice.status]);
@@ -44,22 +44,15 @@ export default function MoonCursor({ peek = null }: { peek?: ReplyPeek | null })
   const voiceRef = useRef(voice);
   voiceRef.current = voice;
   const [quip, setQuip] = useState('');
-  // When the call ends the moon flies back into the call card, which stays up until it is in.
-  const lastStatus = useRef(voice.status);
   useEffect(() => {
-    const was = lastStatus.current;
-    lastStatus.current = voice.status;
-    if (voice.status !== 'idle') {
-      if (agentRef.current.moonReturning) agentCursor.setMoon({ returning: false });
-    } else if (was !== 'idle' && agentRef.current.moonOut) agentCursor.setMoon({ returning: true });
+    if (voice.status === 'idle') {
+      agentCursor.setMoon({ out: false, returning: false });
+      setQuip('');
+    }
   }, [voice.status]);
   agentRef.current = agent;
   const [mood, setMood] = useState<Mood>('happy');
   const [spinning, setSpinning] = useState(0);
-  /** The reply being spoken and when its voice began: the bubble follows it sentence by sentence (speechFollow.ts). */
-  const spoken = useRef<{ text: string; start: number } | null>(null);
-  const [, setSpeechTick] = useState(0);
-
   useEffect(() => {
     if (!active) return;
     // The element is remounted now and then (to restart the spin), so the loop re-reads it every frame.
@@ -153,7 +146,7 @@ export default function MoonCursor({ peek = null }: { peek?: ReplyPeek | null })
       quipTimer = setTimeout(() => setQuip(''), 1600);
       // Aloud only rarely, and only when the call is quiet.
       if (clipName && Math.random() < 0.12 && v.status === 'connected') {
-        const audio = new Audio(`/voice/quip-${clipName}.m4a`);
+        const audio = new Audio(`/voice/quip-${clipName}.m4a?v=marius-1`);
         audio.volume = 0.8;
         void audio.play().catch(() => undefined);
       }
@@ -557,35 +550,12 @@ export default function MoonCursor({ peek = null }: { peek?: ReplyPeek | null })
     };
   }, [active, reduceMotion]);
 
-  // What the moon says: the line being spoken while it connects or reminds, dots while it thinks, and the start of the
-  // answer while it speaks. In a text chat it carries the reply for a visitor who has scrolled away from the chat (peek).
-  const lastReply = [...messages].reverse().find((m) => m.role === 'assistant' && m.text)?.text ?? '';
-  // The reply's voice began when the agent is first heard after it arrived; from then the bubble shows the sentence being said,
-  // and it holds through the short gaps between sentences (the speaking flag drops in each one) until the reply is done.
-  useEffect(() => {
-    if (voice.speaking === 'agent' && lastReply && spoken.current?.text !== lastReply) spoken.current = { text: lastReply, start: Date.now() };
-  }, [voice.speaking, lastReply]);
-  const following = spoken.current !== null && spoken.current.text === lastReply && voice.status === 'connected' && !voice.thinking
-    && voice.speaking !== 'user' && Date.now() - spoken.current.start < spokenFor(spoken.current.text);
-  useEffect(() => {
-    if (!following) return;
-    const timer = window.setInterval(() => setSpeechTick((n) => n + 1), 350);
-    return () => window.clearInterval(timer);
-  }, [following]);
-  const excerpt = following && spoken.current ? spokenSentence(spoken.current.text, Date.now() - spoken.current.start) : '';
-  const bubble: { kind: 'text' | 'dots'; text: string } | null = voice.hold
-    ? { kind: 'text', text: voice.hold }
-    : agent.caption
-      ? { kind: 'text', text: agent.caption }
-      : voice.thinking
+  const line = voice.transcript || voice.hold || agent.caption;
+  const bubble: { kind: 'text' | 'dots'; text: string } | null = line
+    ? { kind: 'text', text: line }
+    : voice.thinking
       ? { kind: 'dots', text: '' }
-      : excerpt
-        ? { kind: 'text', text: excerpt }
-        : peek
-          ? peek
-          : quip
-            ? { kind: 'text', text: quip }
-            : null;
+      : peek ?? (quip ? { kind: 'text', text: quip } : null);
   talkingRef.current = bubble !== null;
   if (!active) return null;
   return (
@@ -642,12 +612,12 @@ export default function MoonCursor({ peek = null }: { peek?: ReplyPeek | null })
       <AnimatePresence mode="wait" initial={false}>
         {bubble && (
           <motion.div
-            key={bubble.kind === 'dots' ? 'dots' : bubble.text}
+            key="moon-speech"
             className={`moon-bubble${bubble.kind === 'dots' ? ' moon-bubble-dots' : ''}`}
             initial={{ opacity: 0, scale: 0.6, y: 6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.8 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: reduceMotion ? 0 : 0.1 }}
           >
             {bubble.kind === 'dots' ? (
               <span className="moon-dots">

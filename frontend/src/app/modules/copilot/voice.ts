@@ -1,6 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { apiStatus, copilot, reportVoiceFailure, requestVoiceGrant, typedReply } from './store';
 import type { LocalAudioTrack, Room } from 'livekit-client';
+import { livePhrase } from './speechFollow';
+import { createSpokenGuide } from './spokenGuide';
+import { passageSchedule } from './citeRoute';
 import { isGoAhead } from './goAhead';
 import { noteActivity, pauseNudges, playSpokenReply, preloadHold, isNudge, resumeNudges, setCallOn, startHold, startNudges, startThinking, stopHold, stopNudges, withoutEcho, type Thinking } from './holdAudio';
 import { pickOrigin, type SkyOrigin } from './skyOrigin';
@@ -15,12 +18,13 @@ type VoiceState = {
   muted: boolean;
   /** The pre-recorded line being spoken while the call connects, or ''. */
   hold: string;
+  transcript: string;
   /** An answer is being worked out for the visitor's last question. */
   thinking: boolean;
   /** Where this call seems to come from, picked when it starts. */
   origin: SkyOrigin | null;
 };
-let state: VoiceState = { status: 'idle', error: '', audioBlocked: false, speaking: 'none', muted: false, hold: '', thinking: false, origin: null };
+let state: VoiceState = { status: 'idle', error: '', audioBlocked: false, speaking: 'none', muted: false, transcript: '', hold: '', thinking: false, origin: null };
 
 /** A level meter on one audio stream: the visitor's mic or the agent's voice. */
 type Meter = { source: MediaStreamAudioSourceNode; analyser: AnalyserNode; samples: Float32Array<ArrayBuffer> };
@@ -38,11 +42,7 @@ let agentTimer: ReturnType<typeof setTimeout> | undefined;
 /** The fillers playing while an answer is worked out, and the page scrolls timed to the answer being spoken. */
 let thinking: Thinking | null = null;
 let thinkingSince = 0;
-let stepTimers: Array<ReturnType<typeof setTimeout>> = [];
-/** How fast the agent speaks, in characters a second, to time scrolls to the words. */
-const SPEECH_CHARS_PER_S = 14;
-/** The agent needs a moment after it receives an answer before the first word is heard. */
-const SPEECH_LEAD_MS = 800;
+let stopSpeech: (() => void) | undefined;
 const audioElements = new Set<HTMLMediaElement>();
 const listeners = new Set<() => void>();
 const set = (patch: Partial<VoiceState>) => {
@@ -127,9 +127,10 @@ function close(error = '') {
   clearTimeout(agentTimer);
   thinking?.cancel();
   thinking = null;
-  for (const timer of stepTimers) clearTimeout(timer);
+  stopSpeech?.();
+  stopSpeech = undefined;
   copilot.stopSwipe();
-  stepTimers = [];
+
   microphone?.stop();
   microphone = null;
   const current = room;
@@ -138,7 +139,7 @@ function close(error = '') {
   for (const audio of audioElements) audio.remove();
   audioElements.clear();
   detachMeters();
-  set({ status: 'idle', error, audioBlocked: false, speaking: 'none', muted: false, origin: null });
+  set({ status: 'idle', transcript: '', thinking: false, error, audioBlocked: false, speaking: 'none', muted: false, origin: null });
 }
 
 /**
@@ -236,9 +237,60 @@ export const voice = {
         for (let tries = 0; tries < 20 && !isAgent(identity); tries += 1) await new Promise((r) => setTimeout(r, 100));
         return isAgent(identity);
       };
+      // The Python agent synchronizes these deltas to its outgoing audio. A stream
+      // belongs to one utterance; late packets from an interruption cannot take over.
+      let utterance = 0;
+      let clearCaption: ReturnType<typeof setTimeout> | undefined;
+      let guide: ReturnType<typeof createSpokenGuide> | undefined;
+      let cues: Array<{ at: number; run: () => void }> = [];
+      const stopGuidance = () => {
+        guide?.stop();
+        guide = undefined;
+        cues = [];
+        window.removeEventListener('wheel', stopGuidance);
+        window.removeEventListener('touchstart', stopGuidance);
+        window.removeEventListener('keydown', onScrollKey);
+      };
+      function onScrollKey(e: KeyboardEvent) {
+        if (['ArrowDown', 'ArrowUp', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) stopGuidance();
+      }
+      const resetSpeech = () => {
+        utterance++;
+        clearTimeout(clearCaption);
+        stopGuidance();
+        set({ transcript: '' });
+      };
+      stopSpeech = resetSpeech;
+      call.registerTextStreamHandler('lk.transcription', async (reader, { identity }) => {
+        if (generation !== run || identity === call.localParticipant.identity || !isAgent(identity)) {
+          await reader.readAll().catch(() => undefined);
+          return;
+        }
+        const id = ++utterance;
+        clearTimeout(clearCaption);
+        let text = '';
+        try {
+          for await (const delta of reader) {
+            if (generation !== run || id !== utterance) break;
+            text += delta;
+            if (!text.trim()) continue;
+            const transcript = livePhrase(text);
+            if (transcript !== state.transcript) set({ transcript });
+            while (cues.length && cues[0].at < text.length) cues.shift()?.run();
+            guide?.progress(text);
+          }
+        } catch {
+          // Room teardown can close an active stream.
+        } finally {
+          if (generation === run && id === utterance) {
+            clearCaption = setTimeout(resetSpeech, 1050);
+          }
+        }
+      });
       /** The copilot's answer to a line heard on the call, with the page moves it makes as it is spoken. '' for no reply. */
       const answerAloud = async (question: string, toMe = false): Promise<string> => {
         // Nothing is quiet while an answer is worked out: the reminders hold off, and fillers fill the wait.
+        resetSpeech();
         pauseNudges();
         set({ thinking: true });
         const waiting = startThinking((hold) => set({ hold }), { brisk: isGoAhead(question) });
@@ -247,37 +299,37 @@ export const voice = {
         let answer = '';
         try {
           answer = await copilot.send(question, { path: window.location.pathname, title: document.title }, { voice: true, toMe });
+          if (generation !== run) return '';
           // If the answer is taking the visitor somewhere, the cursor does that first (thinking dots all the while); the answer is
           // spoken, and its bubble shown, only once the page is there.
           await Promise.race([copilot.takeMoves(), new Promise((resolve) => setTimeout(resolve, 30_000))]);
         } finally {
-          // A clip in progress stops on its next pause, and a closer ("Ahh, here it is") follows only a filler heard in full.
-          // No answer (the line was said to someone else in the room) means no closer either: the filler just stops.
-          if (answer) await waiting.finish();
-          else waiting.cancel();
-          if (thinking === waiting) thinking = null;
-          set({ thinking: false });
-          resumeNudges();
+          if (generation === run && thinking === waiting) {
+            waiting.cancel();
+            thinking = null;
+            set({ thinking: false });
+            resumeNudges();
+          }
         }
         if (generation !== run) return '';
-        // Passage by passage: each scroll fires as the spoken answer reaches that part.
-        for (const step of copilot.takeSteps()) {
-          stepTimers.push(setTimeout(() => copilot.go(step.path, { slow: true, agent: true }), SPEECH_LEAD_MS + (step.at / SPEECH_CHARS_PER_S) * 1000));
+        const steps = copilot.takeSteps();
+        const citations = copilot.takeCites(answer);
+        const summary = copilot.takeSwipe();
+        copilot.takeListScroll();
+        if (!answer) return '';
+        for (const step of steps) {
+          cues.push({ at: step.at, run: () => { void copilot.go(step.path, { slow: true, agent: true }); } });
         }
-        // A list page (the research papers, the posts, the work): scrolled through while the answer names what is on it.
-        // When the answer names one of its cards, the page goes to that card instead and the moon sits beside it.
-        if (copilot.takeListScroll() && answer) {
-          const ms = Math.min(Math.max((answer.length / SPEECH_CHARS_PER_S) * 1000, 5000), 22_000);
-          stepTimers.push(setTimeout(() => { if (!copilot.showNamedCard(answer)) copilot.scrollList(ms); }, SPEECH_LEAD_MS));
+        if (summary.length) citations.push(...passageSchedule(answer, summary));
+        for (const { cite, at } of citations) {
+          cues.push({ at, run: () => { void copilot.citeFor(cite, 3500); } });
         }
-        // A summary: one swipe through the post, paced by the speech.
-        const swiped = copilot.takeSwipe();
-        if (swiped.length) stepTimers.push(setTimeout(() => copilot.swipe(answer, swiped, SPEECH_CHARS_PER_S), SPEECH_LEAD_MS));
-        // Further citations: walked to as he speaks each one, in order.
-        for (const { cite, at, hold } of copilot.takeCites(answer)) {
-          stepTimers.push(setTimeout(() => void copilot.citeFor(cite, (hold / SPEECH_CHARS_PER_S) * 1000), SPEECH_LEAD_MS + (at / SPEECH_CHARS_PER_S) * 1000));
-        }
-        // An empty answer is a line said to someone else in the visitor's room (addressee.ts): the agent says nothing.
+        cues.sort((a, b) => a.at - b.at);
+        // Explicit navigation has priority. Otherwise follow the spoken subject on the current page.
+        if (!cues.length) guide = createSpokenGuide();
+        window.addEventListener('wheel', stopGuidance, { passive: true });
+        window.addEventListener('touchstart', stopGuidance, { passive: true });
+        window.addEventListener('keydown', onScrollKey);
         return answer;
       };
       call.registerRpcMethod('copilot.greet', async (data) => {
@@ -350,6 +402,7 @@ export const voice = {
         if (speakers.some((speaker) => speaker.isLocal) && Date.now() - thinkingSince > 1500) thinking?.cancel();
         const agent = speakers.some((speaker) => speaker.isAgent && !speaker.isLocal);
         const user = speakers.some((speaker) => speaker.isLocal);
+        if (user && !agent && state.transcript) resetSpeech();
         set({ speaking: agent ? 'agent' : user ? 'user' : 'none' });
       });
       call.on(lk.RoomEvent.AudioPlaybackStatusChanged, () => {
@@ -390,10 +443,6 @@ if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as 
 // A greeting typed during a call is answered in the chat and aloud too, unless someone is already talking.
 typedReply.hook = (text) => {
   if (state.status !== 'connected' || state.speaking !== 'none' || state.thinking || state.hold) return;
-  const playing = playSpokenReply(text);
-  if (!playing) return;
-  set({ hold: text });
-  void playing.then(() => {
-    if (state.hold === text) set({ hold: '' });
-  });
+  playSpokenReply(text, (hold) => set({ hold }));
+
 };
