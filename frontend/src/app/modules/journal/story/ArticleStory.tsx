@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { entityTargetsOf } from '@/lib/journalBody';
 import type { ProjectPost } from '@/lib/latestFeed';
 import { projectPostHref } from '@/lib/latestFeed';
-import { headingsOf, JournalSources, JournalStory, JournalTalks } from '../JournalBlocks';
+import { headingsOf, JournalMentions, JournalRelated, JournalSources, JournalStory, JournalTalks, JournalTopics } from '../JournalBlocks';
 import { PostLink } from '../JournalRow';
 import { Accent, CreditLine, plainText, PrevNext, Reveal, storyCover, StoryCta, StoryIntro } from './StoryParts';
 
@@ -53,6 +53,9 @@ export function ArticleStory({ post, posts }: { post: ProjectPost; posts: Projec
           <JournalStory body={post.body} layout="article" cover={storyCover(post)} videoUrl={post.videoUrl} entities={entityTargetsOf(post)} />
           <JournalTalks links={post.links} />
           <JournalSources links={post.links} />
+          <JournalMentions mentions={post.mentions} />
+          <JournalTopics topics={post.topics} />
+          <JournalRelated backlinks={post.backlinks} project={post.project} />
           <CreditLine heroCaption={post.imageCaption} body={post.body} />
         </div>
         {cited.length ? (

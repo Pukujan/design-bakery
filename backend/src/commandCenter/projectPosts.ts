@@ -28,6 +28,25 @@ export type PostLink = {
   image?: string;
 };
 
+export type PostMention = {
+  name: string;
+  url: string | null;
+  kind?: string;
+  slug?: string;
+};
+
+export type ProjectTopic = {
+  slug: string;
+  label: string;
+};
+
+export type ProjectBacklink = {
+  slug: string;
+  kind: string;
+  title: string;
+  date: string | null;
+};
+
 export type ProjectPost = {
   id: string;
   /** The post's address part on its site (command-center migration 0008), or null. */
@@ -62,7 +81,11 @@ export type ProjectPost = {
   /** The post on the project's own site, or null when that site has no address yet. */
   url: string | null;
   /** People and partners the post names, each with their public link (LinkedIn, website) or a consented profile. */
-  mentions: { name: string; url: string | null; kind?: string }[];
+  mentions: PostMention[];
+  /** Topics assigned to this post in Command Center. */
+  topics: ProjectTopic[];
+  /** Other published posts connected via shared entities or links. */
+  backlinks: ProjectBacklink[];
 };
 
 type RawPost = {
@@ -82,6 +105,8 @@ type RawPost = {
   video_url?: unknown;
   url?: unknown;
   mentions?: unknown;
+  topics?: unknown;
+  backlinks?: unknown;
 };
 
 export const DEFAULT_BASE_URL = 'https://content.design-bakery.com';
@@ -179,7 +204,39 @@ function normalizeMentions(raw: unknown, site: string | undefined, project?: str
     const url = text(m?.url);
     const mention: ProjectPost['mentions'][number] = { name, url: url ? mentionUrl(url, site, project) : null };
     if (text(m?.kind)) mention.kind = text(m?.kind);
+    const slug = text(m?.slug);
+    if (/^[a-z0-9-]+$/.test(slug)) mention.slug = slug;
     out.push(mention);
+  }
+  return out;
+}
+
+function normalizeTopics(raw: unknown): ProjectTopic[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ProjectTopic[] = [];
+  const seen = new Set<string>();
+  for (const t of raw as Record<string, unknown>[]) {
+    const slug = text(t?.slug);
+    const label = text(t?.label);
+    if (!/^[a-z0-9-]+$/.test(slug) || !label || seen.has(slug)) continue;
+    seen.add(slug);
+    out.push({ slug, label });
+  }
+  return out;
+}
+
+function normalizeBacklinks(raw: unknown): ProjectBacklink[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ProjectBacklink[] = [];
+  const seen = new Set<string>();
+  for (const b of raw as Record<string, unknown>[]) {
+    const slug = text(b?.slug);
+    const title = text(b?.title);
+    if (!/^[a-z0-9-]+$/.test(slug) || !title || seen.has(slug)) continue;
+    seen.add(slug);
+    const kind = text(b?.kind).toLowerCase() || 'post';
+    const date = text(b?.date);
+    out.push({ slug, kind, title, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null });
   }
   return out;
 }
@@ -261,6 +318,8 @@ export function normalizeProjectPosts(
       videoUrl: assetUrl(text(raw.video_url), assetBase),
       url: postUrl(raw, id, site),
       mentions: normalizeMentions(raw.mentions, site, project),
+      topics: normalizeTopics(raw.topics),
+      backlinks: normalizeBacklinks(raw.backlinks),
     });
   }
   return out;

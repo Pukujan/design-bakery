@@ -1,7 +1,8 @@
+import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { entityTargetsOf } from '@/lib/journalBody';
 import type { ProjectPost } from '@/lib/latestFeed';
-import { JournalSources, JournalStory, JournalTalks } from '../JournalBlocks';
+import { JournalRelated, JournalSources, JournalStory, JournalTalks, JournalTopics } from '../JournalBlocks';
 import { Accent, CreditLine, longDate, PrevNext, Reveal, storyCover, StoryCta, StoryIntro } from './StoryParts';
 
 /**
@@ -17,16 +18,20 @@ export function NewsStory({ post, posts }: { post: ProjectPost; posts: ProjectPo
   if (longDate(post)) rows.push(['Date', longDate(post)]);
   if (post.mentions.length)
     rows.push([
-      'People',
+      post.mentions.some((m) => m.kind !== 'person') ? 'People & Partners' : 'People',
       <>
         {post.mentions.map((m, i) => (
           <span key={m.name}>
             {i ? <br /> : null}
             {m.url ? (
-              <a href={m.url} target="_blank" rel="noopener noreferrer">
-                {m.name}
-                <ArrowUpRight className="story-out" size={14} aria-hidden="true" />
-              </a>
+              m.url.startsWith('/') ? (
+                <Link to={m.url}>{m.name}</Link>
+              ) : (
+                <a href={m.url} target="_blank" rel="noopener noreferrer">
+                  {m.name}
+                  <ArrowUpRight className="story-out" size={14} aria-hidden="true" />
+                </a>
+              )
             ) : (
               m.name
             )}
@@ -47,6 +52,8 @@ export function NewsStory({ post, posts }: { post: ProjectPost; posts: ProjectPo
           <JournalStory body={post.body} layout="news" cover={storyCover(post)} videoUrl={post.videoUrl} entities={entityTargetsOf(post)} />
           <JournalTalks links={post.links} />
           <JournalSources links={post.links} />
+          <JournalTopics topics={post.topics} />
+          <JournalRelated backlinks={post.backlinks} project={post.project} />
           <CreditLine heroCaption={post.imageCaption} body={post.body} />
         </div>
         <Reveal className="story-sheet">
