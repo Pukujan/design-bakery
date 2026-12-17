@@ -76,9 +76,9 @@ assert.deepEqual(
 );
 assert.equal(octo[1].datePrecision, 'month');
 assert.deepEqual(octo[0].mentions, [
-  { name: 'Ada Example', url: 'https://www.linkedin.com/in/ada-example', kind: 'person' },
-  { name: 'Club', url: 'https://octo.example/partners/club', kind: 'partner' },
-  { name: 'No Link', url: null, kind: 'person' },
+  { name: 'Ada Example', url: 'https://www.linkedin.com/in/ada-example', kind: 'person', slug: 'ada' },
+  { name: 'Club', url: 'https://octo.example/partners/club', kind: 'partner', slug: 'club' },
+  { name: 'No Link', url: null, kind: 'person', slug: 'nobody' },
 ]);
 
 assert.deepEqual(octo[1].mentions, []);
@@ -170,6 +170,8 @@ const [article] = normalizeProjectPosts(
       {
         id: 'a1', slug: 'why-octo', kind: 'article', label: 'Essay', title: 'Why Octo', summary: 's',
         body: 'First paragraph.\n\n> A quote.', links: [{ label: 'Paper', url: 'https://example.org/p' }, { label: 'bad', url: '/x' }, { url: 'https://y' }],
+        topics: [{ slug: 'agent-security', label: 'Agent security & keys' }, { slug: 'Bad Topic!', label: 'Ignored' }],
+        backlinks: [{ slug: 'related-post', kind: 'event', title: 'Related Event', date: '2026-12-09' }, { slug: 'Bad Slug', title: 'Ignored' }],
       },
     ],
   },
@@ -179,6 +181,10 @@ assert.deepEqual(
   [article.kind, article.type, article.slug, article.label, article.body, article.links, article.url],
   ['article', 'Article', 'why-octo', 'Essay', 'First paragraph.\n\n> A quote.', [{ label: 'Paper', url: 'https://example.org/p' }], null],
 );
+assert.deepEqual(article.topics, [{ slug: 'agent-security', label: 'Agent security & keys' }]);
+assert.deepEqual(article.backlinks, [{ slug: 'related-post', kind: 'event', title: 'Related Event', date: '2026-12-09' }]);
+assert.deepEqual(normalizeProjectPosts('octo', { posts: [{ id: 1, title: 't' }] })[0].topics, []);
+assert.deepEqual(normalizeProjectPosts('octo', { posts: [{ id: 1, title: 't' }] })[0].backlinks, []);
 assert.equal(normalizeProjectPosts('octo', { posts: [{ id: 1, title: 't', kind: 'news', slug: 'Bad Slug' }] })[0].slug, null);
 assert.equal(normalizeProjectPosts('octo', { posts: [{ id: 1, title: 't', kind: 'news' }] })[0].type, 'News');
 // A post with no page on its own site gets its page here; one with a site page links there; neither, no link.

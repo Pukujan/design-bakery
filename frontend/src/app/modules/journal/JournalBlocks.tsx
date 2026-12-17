@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { Play } from 'lucide-react';
 import { Article } from '@/modules/lab/Article';
 import { linkEntitiesInMarkdown, parseJournalBody, placeJournalPhotos, type BodyBlock, type EntityTarget, type Photo } from '@/lib/journalBody';
@@ -196,6 +197,99 @@ export function JournalSources({ links }: { links: ProjectPost['links'] }) {
               {link.label}
             </a>
             <span className="journal-source-host">{hostOf(link.url)}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function renderMentionLink(mention: ProjectPost['mentions'][number]) {
+  if (!mention.url) return mention.name;
+  if (mention.url.startsWith('/')) return <Link to={mention.url}>{mention.name}</Link>;
+  return (
+    <a href={mention.url} target="_blank" rel="noopener noreferrer">
+      {mention.name}
+    </a>
+  );
+}
+
+function formatRelatedDate(date: string): string {
+  const at = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(at.getTime())) return '';
+  return at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** Tagged people and partner organizations for this story, matching Octo's entity display. */
+export function JournalMentions({ mentions }: { mentions: ProjectPost['mentions'] }) {
+  if (!mentions.length) return null;
+  const people = mentions.filter((m) => m.kind === 'person');
+  const partners = mentions.filter((m) => m.kind !== 'person');
+  const heading = people.length && partners.length ? 'People & Partners' : people.length ? 'People' : 'Partners';
+  return (
+    <section className="post-sources journal-meta-section" aria-labelledby="post-people-title">
+      <h2 id="post-people-title" className="journal-sources-title">
+        {heading}
+      </h2>
+      {people.length ? (
+        <p className="journal-meta-line">
+          <span className="journal-meta-label">With </span>
+          {people.map((m, i) => (
+            <span key={m.slug || m.name}>
+              {i > 0 ? ', ' : null}
+              {renderMentionLink(m)}
+            </span>
+          ))}
+        </p>
+      ) : null}
+      {partners.length ? (
+        <p className="journal-meta-line">
+          {people.length ? <span className="journal-meta-label">Partners </span> : null}
+          {partners.map((m, i) => (
+            <span key={m.slug || m.name}>
+              {i > 0 ? ', ' : null}
+              {renderMentionLink(m)}
+            </span>
+          ))}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+/** Clickable editorial topics linking to filtered views of the Journal. */
+export function JournalTopics({ topics }: { topics: ProjectPost['topics'] }) {
+  if (!topics.length) return null;
+  return (
+    <section className="post-sources journal-meta-section" aria-labelledby="post-topics-title">
+      <h2 id="post-topics-title" className="journal-sources-title">
+        Topics
+      </h2>
+      <p className="journal-meta-line">
+        {topics.map((t, i) => (
+          <span key={t.slug}>
+            {i > 0 ? ' · ' : null}
+            <Link to={`/journal?topic=${encodeURIComponent(t.slug)}`}>{t.label}</Link>
+          </span>
+        ))}
+      </p>
+    </section>
+  );
+}
+
+/** Related Journal stories connected via shared entities or citations. */
+export function JournalRelated({ backlinks, project }: { backlinks: ProjectPost['backlinks']; project: string }) {
+  if (!backlinks.length) return null;
+  return (
+    <section className="post-sources journal-meta-section" aria-labelledby="post-related-title">
+      <h2 id="post-related-title" className="journal-sources-title">
+        Related in the Journal
+      </h2>
+      <ol>
+        {backlinks.map((b) => (
+          <li key={b.slug}>
+            <Link to={`/journal/${project}/${b.slug}`}>{b.title.replace(/\*([^*]+)\*/g, '$1')}</Link>
+            {b.date ? <span className="journal-source-host">{formatRelatedDate(b.date)}</span> : null}
           </li>
         ))}
       </ol>

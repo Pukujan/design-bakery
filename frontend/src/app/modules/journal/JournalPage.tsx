@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageSeo } from '@/seo/PageSeo';
 import { JOURNAL_PAGE_SEO } from '@/seo/pageSeoConfig';
 import { useProjectPosts } from '@/lib/projectPosts';
@@ -74,9 +74,15 @@ export function JournalPage() {
   const { posts, isLoading } = useProjectPosts();
   const byTab = (id: PostSection) => posts.filter((post) => sectionOf(post.kind) === id);
   const asked = parseTab(searchParams.get('tab'));
+  const topicSlug = searchParams.get('topic')?.trim() || '';
+  const topicLabel = topicSlug
+    ? posts.flatMap((post) => post.topics).find((topic) => topic.slug === topicSlug)?.label ?? topicSlug
+    : '';
   // With no tab asked for, open the first one that has posts.
   const tab: PostSection = asked ?? JOURNAL_TABS.find((t) => byTab(t.id).length)?.id ?? 'events';
-  const shown = byTab(tab);
+  const shown = topicSlug
+    ? posts.filter((post) => post.topics.some((topic) => topic.slug === topicSlug))
+    : byTab(tab);
 
   return (
     <div className="journal">
@@ -85,19 +91,30 @@ export function JournalPage() {
         <h1 className="journal-title">
           Jour<em>nal</em>
         </h1>
-        <nav className="journal-tabs" aria-label="Journal">
-          {JOURNAL_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className="journal-tab"
-              aria-pressed={tab === t.id}
-              onClick={() => navigate(`/journal?tab=${t.id}`, { replace: true })}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        {topicSlug ? (
+          <div className="journal-topic-bar" aria-label="Filtered by topic">
+            <span>
+              Topic: <strong>{topicLabel}</strong>
+            </span>
+            <Link to="/journal" className="journal-topic-clear">
+              Show all
+            </Link>
+          </div>
+        ) : (
+          <nav className="journal-tabs" aria-label="Journal">
+            {JOURNAL_TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="journal-tab"
+                aria-pressed={tab === t.id}
+                onClick={() => navigate(`/journal?tab=${t.id}`, { replace: true })}
+              >
+                {t.label}
+              </button>
+            ))}
+          </nav>
+        )}
       </header>
 
       {isLoading ? (
@@ -105,7 +122,7 @@ export function JournalPage() {
       ) : shown.length === 0 ? (
         <p className="journal-empty">Nothing yet.</p>
       ) : (
-        <section className="journal-grid" aria-label={JOURNAL_TABS.find((t) => t.id === tab)?.label}>
+        <section className="journal-grid" aria-label={topicSlug ? topicLabel : JOURNAL_TABS.find((t) => t.id === tab)?.label}>
           {shown.map((post, index) => (
             <JournalCard key={`${post.project}-${post.id}`} post={post} index={index} />
           ))}

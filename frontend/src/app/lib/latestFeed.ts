@@ -30,7 +30,9 @@ export type ProjectPost = {
   videoUrl?: string | null;
   url: string | null;
   /** People and partners the post names, with their public link or null. */
-  mentions: { name: string; url: string | null; kind?: string }[];
+  mentions: { name: string; url: string | null; kind?: string; slug?: string }[];
+  topics: { slug: string; label: string }[];
+  backlinks: { slug: string; kind: string; title: string; date: string | null }[];
 };
 
 export type FeedBlog = {

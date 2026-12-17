@@ -29,6 +29,8 @@ function withDefaults(post: ProjectPost): ProjectPost {
     videoUrl: post.videoUrl ?? null,
     links: Array.isArray(post.links) ? post.links : [],
     mentions: Array.isArray(post.mentions) ? post.mentions : [],
+    topics: Array.isArray(post.topics) ? post.topics : [],
+    backlinks: Array.isArray(post.backlinks) ? post.backlinks : [],
   };
 }
 

@@ -1,6 +1,6 @@
 import { entityTargetsOf } from '@/lib/journalBody';
 import type { ProjectPost } from '@/lib/latestFeed';
-import { JournalSources, JournalStory, JournalTalks } from '../JournalBlocks';
+import { JournalMentions, JournalRelated, JournalSources, JournalStory, JournalTalks, JournalTopics } from '../JournalBlocks';
 import { Accent, CreditLine, PrevNext, storyCover, StoryCta, StoryIntro } from './StoryParts';
 
 /**
@@ -21,6 +21,9 @@ export function EventStory({ post, posts }: { post: ProjectPost; posts: ProjectP
         <div className="story-col">
           <JournalTalks links={post.links} />
           <JournalSources links={post.links} />
+          <JournalMentions mentions={post.mentions} />
+          <JournalTopics topics={post.topics} />
+          <JournalRelated backlinks={post.backlinks} project={post.project} />
           <CreditLine heroCaption={post.imageCaption} body={post.body} />
         </div>
         <PrevNext post={post} posts={posts} />
