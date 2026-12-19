@@ -233,6 +233,11 @@ serves them (`backend/src/api/ogPreview.ts`) and the Caddyfile routes those path
   To switch calls to this repo's worker: create `.env.voice`, deploy, check that `docker logs
   design-bakery-voice` says `registered worker`, then add the two `VOICE_LIVEKIT_*` lines to `.env.api`
   and deploy again. To switch back, remove those two lines and deploy.
+  - Between calls, `design-bakery-voice` sleeps via the shared Sablier instance after 10 idle minutes:
+    the API (`backend/src/copilot/sablier.ts`) pokes Sablier on `POST /api/copilot/voice/warm` and waits
+    for readiness before minting a token on `POST /api/copilot/voice`. The worker marks itself healthy on
+    `worker_registered` (`/run/agent/registered` on tmpfs) and renews its Sablier session every 60 s during
+    active calls. `deploy.sh` registers a 10 m session after a fresh deploy so it sleeps once idle.
 - **The song maker.** The `music` service (`music-agent/`, TASK-DB-0160) makes songs on the owner's Flow Music
   plan (www.flowmusic.app) by driving a signed-in Google Chrome. Chrome starts cold for each song and closes when it
   is done; only the Chrome profile (the sign-in) and the finished songs stay, in the `music-data` volume. Flow Music
