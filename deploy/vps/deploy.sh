@@ -414,6 +414,8 @@ deploy_voice() {
 	if wait_voice_registered "$since"; then
 		write_voice_tag "$new"
 		log "voice worker registered with LiveKit: $new"
+		# Register a 10m Sablier session so the newly deployed worker sleeps once idle.
+		docker exec "$VOICE_CONTAINER" python -c "import os, urllib.parse, urllib.request; u = os.environ.get('SABLIER_URL', '').rstrip('/'); n = os.environ.get('SABLIER_NAME', ''); u and n and urllib.request.urlopen(f'{u}/api/strategies/poke?names={urllib.parse.quote(n)}&session_duration=10m', timeout=5)" >/dev/null 2>&1 || true
 		return 0
 	fi
 	log "WARN voice worker did not register within ${VOICE_TIMEOUT}s"

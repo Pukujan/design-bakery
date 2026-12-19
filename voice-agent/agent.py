@@ -49,6 +49,12 @@ from stall_watchdog import StallWatchdog
 from telemetry import CallTelemetry
 from voiceprint import Heard, VoicePrint, load_embedder
 
+# On the VPS the voice worker sleeps between calls: the shared Sablier stops it after 10 idle minutes and the API starts it
+# when a visitor reaches for the call button (backend/src/copilot/sablier.ts). Sablier counts it as ready once healthy, which
+# is once REGISTERED exists (tmpfs /run/agent, so every start begins without it). Without SABLIER_URL nothing is renewed.
+REGISTERED = '/run/agent/registered'
+SABLIER_URL = os.environ.get('SABLIER_URL', '').rstrip('/')
+SABLIER_NAME = os.environ.get('SABLIER_NAME', '')
 SPEECH = os.environ.get('SPEECH_URL', 'http://127.0.0.1:8799')
 # On the VPS SPEECH_URL is the shared speech gateway (voice-agent-research docs/speech-gateway.md). Every speech request names the
 # project and the call, so the whole call stays on one speech server, and the call's place is released when it ends. A 503
@@ -396,6 +402,21 @@ def prewarm(proc: JobProcess):
 server.setup_fnc = prewarm
 
 
+@server.on('worker_registered')
+def _registered(*_):
+    with contextlib.suppress(OSError):
+        open(REGISTERED, 'w').close()
+
+
+async def keep_awake(http: aiohttp.ClientSession) -> None:
+    """Renew this container's Sablier session every minute while a call is on, so a long call is not cut."""
+    while True:
+        with contextlib.suppress(Exception):
+            async with http.get(f'{SABLIER_URL}/api/strategies/poke', params={'names': SABLIER_NAME}, timeout=aiohttp.ClientTimeout(total=5)):
+                pass
+        await asyncio.sleep(60)
+
+
 async def load_stack(http: aiohttp.ClientSession, stack: str) -> None:
     """Models are swapped, not run all at once (docs/decisions/0014): the speech server unloads the stack in use before this
     one's load, which can take a few seconds to a minute, so a call waits for it here and not in the middle of its greeting."""
@@ -435,6 +456,7 @@ async def entrypoint(ctx: JobContext):
     await ctx.connect()
     caller = await ctx.wait_for_participant()
     http = aiohttp.ClientSession(headers=speech_headers(ctx.room.name))  # on every /health, /stt, /tts and /load of this call
+    awake = asyncio.create_task(keep_awake(http)) if (SABLIER_URL and SABLIER_NAME) else None
     async with http.get(f'{SPEECH}/health') as r:
         health = await r.json()
     rates = health.get('rates') or {'pocket-tts': health.get('rate', 24000)}
@@ -577,6 +599,8 @@ async def entrypoint(ctx: JobContext):
     # LiveKit runs shutdown callbacks at the same time (asyncio.gather), so the release and the close are one callback, in order:
     # a separate http.close closed the session under the release (TASK-DB-0154: the first call's place stayed taken).
     async def _release_and_close(_reason: str = ''):
+        if awake is not None:
+            awake.cancel()
         await release_speech(http)
         await http.close()
 

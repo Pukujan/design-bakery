@@ -40,6 +40,7 @@ import { createTextFilter } from './textFilter.js';
 import { contextBudget, estimateTokens, fitHistory, sanitizeSummary, summarize, summaryBlock, SUMMARY_MAX_CHARS } from './memory.js';
 import { isCutOff, trimToLastSentence } from './truncation.js';
 import { mintVoiceToken, voiceTokenConfigured } from './voiceToken.js';
+import { createWaker } from './sablier.js';
 import { clipFor, keepSummary, keptSummary, registerReply, SUMMARY_QUESTION, type KeptReply, type ReplySpeech } from './speech.js';
 
 export type CopilotEvent =
@@ -363,6 +364,7 @@ async function voiceGrant(): Promise<{ url?: unknown; token?: unknown }> {
 
 let warmedAt = 0;
 let speechWarmedAt = 0;
+const voiceWaker = createWaker();
 /**
  * Calls on our own worker (VOICE_LIVEKIT_*) hear through the shared speech gateway, which runs the models on the Pro and
  * swaps them out for other projects' when idle. Cold, the first words of a call came back 16 s late (2026-11-10: a call
@@ -383,7 +385,10 @@ function warmSpeech() {
 // does anything: it warms the speech models (warmSpeech). Once a minute at most, whoever asks; it hands out no token, so
 // it needs no pass.
 copilotRouter.post('/voice/warm', (req, res) => {
-  if (voiceTokenConfigured() && req.query.call === '1') warmSpeech();
+  if (voiceTokenConfigured()) {
+    voiceWaker.poke();
+    if (req.query.call === '1') warmSpeech();
+  }
   if (!voiceTokenConfigured() && Date.now() - warmedAt > 60_000) {
     warmedAt = Date.now();
     void fetch(`${VOICE_SERVICE}/api/voice/options`, {
@@ -406,6 +411,12 @@ copilotRouter.post('/voice', async (req, res) => {
   // `call` is the visitor's session: the page hands it to the voice agent, so the agent's spans join this session in Phoenix.
   if (voiceTokenConfigured()) {
     warmSpeech();
+    const awake = await voiceWaker.ready(35);
+    if (!awake) {
+      console.warn('[voice] grant failed: 503 VOICE_UNAVAILABLE voice worker did not wake in time');
+      res.status(503).json({ ok: false, code: 'VOICE_UNAVAILABLE' });
+      return;
+    }
     const grant = mintVoiceToken();
     res.set('cache-control', 'no-store').json({ url: grant.url, token: grant.token, call: session });
     return;

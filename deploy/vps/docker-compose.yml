@@ -78,8 +78,14 @@ services:
       SPEECH_GATEWAY_URL: ${VOICE_SPEECH_URL:-http://host.docker.internal:18800}
       # Only the reply model for live calls. Set to an empty string to disable.
       VOICE_LITELLM_MODEL: ${VOICE_LITELLM_MODEL-vibe/mistral-medium}
+      # The shared Sablier wakes design-bakery-voice when a visitor reaches for the call button.
+      SABLIER_URL: ${SABLIER_URL:-http://sablier:10000}
+      SABLIER_AGENT: ${DESIGN_BAKERY_VOICE_CONTAINER:-design-bakery-voice}
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - sablier
     logging:
       driver: json-file
       options:
@@ -113,11 +119,29 @@ services:
       # each call (docs/self-hosting.md §5). The worker names this project and the call on every request.
       SPEECH_URL: ${VOICE_SPEECH_URL:-http://host.docker.internal:18800}
       SPEECH_PROJECT: ${VOICE_SPEECH_PROJECT:-design-bakery}
+      # During a call the worker renews its own Sablier session, so a call longer than the idle time is not cut.
+      SABLIER_URL: ${SABLIER_URL:-http://sablier:10000}
+      SABLIER_NAME: ${DESIGN_BAKERY_VOICE_CONTAINER:-design-bakery-voice}
+    labels:
+      sablier.enable: "true"
+      sablier.group: design-bakery-voice
+    # Healthy once the worker has registered with LiveKit (voice-agent/agent.py writes the file on tmpfs,
+    # so every start begins without it and Sablier waits until the worker is actually registered).
+    tmpfs:
+      - /run/agent
+    healthcheck:
+      test: ["CMD", "test", "-f", "/run/agent/registered"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:
       - default
       - copilot
+      - sablier
     logging:
       driver: json-file
       options:
@@ -160,3 +184,7 @@ networks:
   copilot:
     external: true
     name: ${VOICE_LIVEKIT_NETWORK:-copilot_default}
+  # The shared Sablier network (server-management komodo/resources/platform.toml).
+  sablier:
+    external: true
+    name: ${SABLIER_NETWORK:-sablier}
