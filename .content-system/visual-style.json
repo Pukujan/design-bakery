@@ -1,35 +1,53 @@
 {
   "schema_version": "content-generation.visual-style.v1",
-  "reference_asset": "frontend/public/images/site-og.png",
+  "reference_asset": "frontend/public/lab/projects/octo.webp",
   "generation_workflow": "built-in image_gen",
-  "narrative_roles": ["hero", "problem", "supporting", "evidence", "story", "social"],
+  "narrative_roles": [
+    "hero",
+    "problem",
+    "supporting",
+    "evidence",
+    "story",
+    "social"
+  ],
   "palette": {
-    "background": "#FFF9F0",
-    "primary": "#4169E1",
-    "accent": "#FFD93D",
-    "warm_accent": "#FF6B9D",
-    "text": "#1A1A1A"
+    "background": "#0B0B0A",
+    "primary": "#C6F432",
+    "text": "#F2EFE8",
+    "muted": "#8F8B82",
+    "line": "#2A2925"
   },
   "subjects": [
-    "one dominant idea per image",
-    "the project's own artifact or interface, not abstract technology"
+    "project-specific painted space artwork",
+    "the product or its working mechanism"
   ],
   "composition": [
-    "one dominant idea",
-    "main subjects remain visible",
-    "warm cream ground with a single saturated accent"
+    "One dominant idea per image",
+    "Use the Black Hole ground and restrained lime accents",
+    "Keep project art in its own accent colors"
   ],
-  "text_policy": "narrative raster assets carry one short title plus one short subtitle; icons, SVGs, logos, and tiny helper graphics remain text-free",
+  "text_policy": "Render titles in page typography. Use Bricolage Grotesque for titles, Instrument Serif italic for an accent word and JetBrains Mono for labels. Keep artwork free of baked text.",
   "roles": {
-    "hero": {"orientation": "wide", "dimensions": "1600x900"},
-    "problem": {"orientation": "wide", "dimensions": "1600x900"},
-    "system": {"orientation": "square", "dimensions": "1200x1200"},
-    "evidence": {"orientation": "portrait", "dimensions": "1200x1600"}
+    "hero": {
+      "orientation": "wide",
+      "dimensions": "1600x900"
+    },
+    "problem": {
+      "orientation": "wide",
+      "dimensions": "1600x900"
+    },
+    "system": {
+      "orientation": "square",
+      "dimensions": "1200x1200"
+    },
+    "evidence": {
+      "orientation": "portrait",
+      "dimensions": "1200x1600"
+    }
   },
   "reject_when": [
-    "the image is a generic stock-technology collage with no project artifact",
-    "neon-on-black cyberpunk styling that contradicts the warm cream palette",
-    "more than one accent colour competes for attention",
-    "text is baked into an icon, logo, or helper graphic"
+    "uses the old cream and blue palette as the default",
+    "uses stock or generated people as real people",
+    "uses generic technology collages or competing accents"
   ]
 }

@@ -2,6 +2,10 @@
 
 <!-- continuity:current {"active_task":"DB-0152","active_task_file":"tasks/TASK-DB-0152-calls-on-our-voice-agent.md","protocol_version":"0.1.0-draft","schema":"project-continuity.current.v1"} -->
 
+## Visual guidance
+
+The content system now uses the Black Hole palette, project artwork and site typography from `frontend/src/styles/space-theme.css`.
+
 ## Program state
 
 Feature work resumed on the owner's direction after the DB-0102 rollback. The site's live calls run on this repo's voice worker (`voice-agent/`, container `design-bakery-voice` on the VPS) since 2026-11-08; Claude Haiku answers chat and call turns first (DB-0151).
